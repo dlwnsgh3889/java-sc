@@ -1,3 +1,4 @@
+// 공통 데이터 파일: 학식·시간표·초기 과제와 맛집 지도 데이터를 제공하고 관련 화면을 초기화합니다.
 window.CampusData = window.CampusData || {};
 window.CampusFeatures = window.CampusFeatures || {};
 
@@ -129,6 +130,7 @@ window.CampusData.makeTimetable = function (courses) {
 window.CampusData.gradeText = (grade) => (grade === '심화' ? '심화과정' : `${grade}학년`);
 
 // 3. 반별 과제 초기 데이터
+// 사용자가 과제를 저장하지 않은 경우 schedule.js가 이 목록을 첫 화면 데이터로 사용합니다.
 window.CampusData.classData = {
   A: {
     assignments: [
@@ -147,6 +149,7 @@ window.CampusData.classData = {
 };
 
 // 4. 학식 탭 전환 및 실시간 운영 상태 표시 기능
+// 현재 요일·시간에 맞춰 식단을 선택하고 운영 여부를 표시합니다.
 function getMealStatus(mealKey) {
   const now = new Date();
   const min = now.getHours() * 60 + now.getMinutes();
@@ -235,6 +238,7 @@ window.CampusFeatures.initializeMealMenu = initializeMealMenu;
 // ==========================================================================
 // 5. 연암공대 주변 맛집 지도 데이터 및 기능 (food.html 전용)
 // ==========================================================================
+// 음식점 좌표와 설명을 지도 핀, 검색 목록, 상세 정보 화면에서 함께 사용합니다.
 window.CampusData.nearbyPlaces = new Array(
   {
     id: 1,

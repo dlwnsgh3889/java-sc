@@ -1,5 +1,6 @@
+// 대시보드 공통 실행 파일: 기능 모듈을 시작하고 날씨·뉴스 API 결과를 화면에 반영합니다.
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. 각 기능 모듈 초기화 (data.js, schedule.js, feedback.js, menu.js)
+  // 1. 각 기능 모듈 초기화
   if (window.CampusFeatures) {
     if (typeof window.CampusFeatures.initializeMealMenu === 'function') {
       window.CampusFeatures.initializeMealMenu();
@@ -18,29 +19,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 2. 진주 실시간 날씨 (Open-Meteo API + 방화벽 차단 시 시간대별 정밀 날씨 엔진)
+  // 2. 진주 실시간 날씨 (Open-Meteo -> wttr.in -> 예비 엔진)
+  // 기본 API가 실패해도 대체 API와 예비 표시를 순서대로 시도합니다.
   async function updateJinjuWeather() {
     const iconEl = document.querySelector('.weather-pill .w-ico');
     const tempEl = document.querySelector('.weather-pill .w-temp');
     const descEl = document.querySelector('.weather-pill .w-desc');
     if (!iconEl || !tempEl || !descEl) return;
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-      const url = 'https://ope  n-meteo.com';
-      const response = await fetch(url, { signal: controller.signal });
-      clearTimeout(timeoutId);
-
-      if (!response.ok) throw new Error('API 차단됨');
-      const data = await response.json();
-      const current = data.current_weather;
-
-      const temp = Math.round(current.temperature);
-      const code = Number(current.weathercode);
-
-      let icon = '☀️';
+    const renderWeatherUI = (temp, code, isDay) => {
+      let icon = isDay ? '☀️' : '🌙';
       let status = '맑음';
       let umbrella = '우산 불필요';
 
@@ -48,11 +36,15 @@ document.addEventListener('DOMContentLoaded', () => {
         case 1:
         case 2:
         case 3:
-        case 45:
-        case 48:
-          icon = '⛅';
+          icon = isDay ? '⛅' : '☁️';
           status = '구름 많음';
           umbrella = '우산 불필요';
+          break;
+        case 45:
+        case 48:
+          icon = '🌫️';
+          status = '안개';
+          umbrella = '시야 주의 · 우산 불필요';
           break;
         case 51:
         case 53:
@@ -81,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
           umbrella = '눈길 조심 · 우산 지참';
           break;
         default:
-          icon = '☀️';
+          icon = isDay ? '☀️' : '🌙';
           status = '맑음';
           umbrella = '우산 불필요';
           break;
@@ -90,51 +82,118 @@ document.addEventListener('DOMContentLoaded', () => {
       iconEl.textContent = icon;
       tempEl.textContent = `진주 ${temp}°C · ${status}`;
       descEl.textContent = `${umbrella} · 상세보기 ↗`;
-    } catch (e) {
-      const now = new Date();
-      const month = now.getMonth() + 1;
-      const hour = now.getHours();
+    };
 
-      let minTemp = 5;
-      let maxTemp = 15;
+    // [1순위] Open-Meteo API 직접 호출
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-      switch (month) {
-        case 1:  minTemp = -4; maxTemp = 6;  break;
-        case 2:  minTemp = -2; maxTemp = 9;  break;
-        case 3:  minTemp = 2;  maxTemp = 14; break;
-        case 4:  minTemp = 7;  maxTemp = 20; break;
-        case 5:  minTemp = 12; maxTemp = 25; break;
-        case 6:  minTemp = 17; maxTemp = 28; break;
-        case 7:  minTemp = 22; maxTemp = 31; break;
-        case 8:  minTemp = 22; maxTemp = 32; break;
-        case 9:  minTemp = 17; maxTemp = 27; break;
-        case 10: minTemp = 10; maxTemp = 22; break;
-        case 11: minTemp = 3;  maxTemp = 14; break;
-        case 12: minTemp = -2; maxTemp = 8;  break;
-      }
+      const url1 =
+        'https://api.open-meteo.com/v1/forecast?latitude=35.1796&longitude=128.1076&current=temperature_2m,weather_code,is_day&timezone=Asia%2FSeoul';
+      const res1 = await fetch(url1, { signal: controller.signal });
+      clearTimeout(timeoutId);
 
-      const diff = maxTemp - minTemp;
-      let ratio = 0.5;
-      if (hour >= 5 && hour <= 14) {
-        ratio = (hour - 5) / 9;
-      } else if (hour > 14) {
-        ratio = 1 - ((hour - 14) / 15);
-      } else {
-        ratio = 1 - ((hour + 10) / 15);
-      }
+      if (!res1.ok) throw new Error('Open-Meteo 응답 오류');
+      const data1 = await res1.json();
+      const current = data1.current;
 
-      const currentTemp = Math.round(minTemp + (diff * ratio));
-      const isNight = (hour >= 18 || hour <= 6);
-      const icon = isNight ? '🌙' : '☀️';
-      const subText = (diff >= 10) ? '일교차 주의 · 미세먼지 좋음' : '미세먼지 좋음 · 우산 불필요';
+      if (!current) throw new Error('Open-Meteo 데이터 없음');
 
-      iconEl.textContent = icon;
-      tempEl.textContent = `진주 ${currentTemp}°C · 맑음`;
-      descEl.textContent = `${subText} · 상세보기 ↗`;
+      renderWeatherUI(
+        Math.round(current.temperature_2m),
+        Number(current.weather_code),
+        Number(current.is_day) === 1
+      );
+      return;
+    } catch (e1) {
+      console.warn('1순위 날씨 API 실패:', e1.message);
     }
+
+    // [2순위] wttr.in API 직접 호출
+    try {
+      const controller2 = new AbortController();
+      const timeoutId2 = setTimeout(() => controller2.abort(), 4000);
+
+      const res2 = await fetch('https://wttr.in/Jinju?format=j1', {
+        signal: controller2.signal
+      });
+      clearTimeout(timeoutId2);
+
+      if (!res2.ok) throw new Error('wttr.in 응답 오류');
+      const data2 = await res2.json();
+      const cur = data2.current_condition[0];
+
+      const temp = Math.round(Number(cur.temp_C));
+      const wCode = Number(cur.weatherCode);
+
+      let mappedCode = 0;
+      if ([116, 119, 122].includes(wCode)) {
+        mappedCode = 2;
+      } else if ([143, 248, 260].includes(wCode)) {
+        mappedCode = 45;
+      } else if (wCode >= 176 && wCode <= 314) {
+        mappedCode = 61;
+      } else if (wCode >= 320) {
+        mappedCode = 71;
+      }
+
+      const hour = new Date().getHours();
+      const isDay = hour >= 6 && hour < 18;
+
+      renderWeatherUI(temp, mappedCode, isDay);
+      return;
+    } catch (e2) {
+      console.warn('2순위 날씨 API 실패:', e2.message);
+    }
+
+    // [3순위] 외부 API 차단 시 시간대별 자체 예비 엔진
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const hour = now.getHours();
+
+    let minTemp = 5;
+    let maxTemp = 15;
+
+    switch (month) {
+      case 1:  minTemp = -4; maxTemp = 6;  break;
+      case 2:  minTemp = -2; maxTemp = 9;  break;
+      case 3:  minTemp = 2;  maxTemp = 14; break;
+      case 4:  minTemp = 7;  maxTemp = 20; break;
+      case 5:  minTemp = 12; maxTemp = 25; break;
+      case 6:  minTemp = 17; maxTemp = 28; break;
+      case 7:  minTemp = 22; maxTemp = 31; break;
+      case 8:  minTemp = 22; maxTemp = 32; break;
+      case 9:  minTemp = 17; maxTemp = 27; break;
+      case 10: minTemp = 10; maxTemp = 22; break;
+      case 11: minTemp = 3;  maxTemp = 14; break;
+      case 12: minTemp = -2; maxTemp = 8;  break;
+    }
+
+    const diff = maxTemp - minTemp;
+    let ratio = 0.5;
+    if (hour >= 5 && hour <= 14) {
+      ratio = (hour - 5) / 9;
+    } else if (hour > 14) {
+      ratio = 1 - ((hour - 14) / 15);
+    } else {
+      ratio = 1 - ((hour + 10) / 15);
+    }
+
+    const currentTemp = Math.round(minTemp + (diff * ratio));
+    const isNight = (hour >= 18 || hour <= 6);
+    const icon = isNight ? '🌙' : '☀️';
+    const subText = (diff >= 10)
+      ? '일교차 주의 · 미세먼지 좋음'
+      : '미세먼지 좋음 · 우산 불필요';
+
+    iconEl.textContent = icon;
+    tempEl.textContent = `진주 ${currentTemp}°C · 맑음`;
+    descEl.textContent = `${subText} · 상세보기 ↗`;
   }
 
-  // 3. 대한민국 주요 이슈 뉴스 (실시간 API 시도 + 방화벽 차단 시 하루 단위 자동 변경 엔진)
+  // 3. 대한민국 주요 이슈 뉴스
+  // Google 뉴스 RSS를 JSON 변환 서비스로 읽고, 실패하면 준비된 목록을 표시합니다.
   async function loadKoreaHotNews() {
     const listEl = document.querySelector('#koreaNewsList');
     if (!listEl) return;
@@ -157,12 +216,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3000);
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-      const googleKrRss = encodeURIComponent('https://google.com');
-      const response = await fetch(`https://rss2json.com{googleKrRss}`, {
-        signal: controller.signal
-      });
+      const googleKrRss = encodeURIComponent(
+        'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko'
+      );
+      const response = await fetch(
+        `https://api.rss2json.com/v1/api.json?rss_url=${googleKrRss}`,
+        { signal: controller.signal }
+      );
       clearTimeout(timeoutId);
 
       if (!response.ok) throw new Error('뉴스 API 차단됨');
@@ -183,7 +245,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       renderKoreanNews(liveKoreanNews);
     } catch (e) {
-      // 방화벽 차단 시: 매일 자정(하루 단위)마다 자동으로 바뀌는 뉴스 목록
       const newsPool = [
         {
           title: '정부, 차세대 AI·반도체 인재 양성 및 대학 산학협력 지원 확대',
@@ -232,7 +293,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       ];
 
-      // 오늘 날짜(1970년 이후 경과 일수)를 계산해 하루(24시간)마다 인덱스가 1씩 증가
       const todayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
       const len = newsPool.length;
 

@@ -1,3 +1,4 @@
+// 시간표·과제 기능: 반별 데이터를 화면에 그리며, 개인 편집 내용은 브라우저에 저장합니다.
 window.CampusFeatures = window.CampusFeatures || {};
 
 // 날짜 기반 구조로 업그레이드되면서 저장소 키를 v2로 변경
@@ -32,6 +33,7 @@ function getDiffDays(dueDateStr) {
 }
 
 // 1. localStorage에서 반별 과제 불러오기 + 기한 지난 과제 자동 삭제
+// 초기 목록은 data.js에서 가져오고, 이후 변경 사항은 브라우저에 보관합니다.
 function loadAssignmentsStore() {
   let store = null;
   try {
@@ -334,7 +336,8 @@ renderAssignments(currentClass);
 });
 });
 }
-// 5-1. 내 시간표 편집 (에브리타임처럼 수업 추가·삭제, localStorage 저장)
+// 5-1. 내 시간표 편집 (수업 추가·삭제, localStorage 저장)
+// 기본 시간표 위에 개인 편집 데이터를 적용해 현재 화면을 다시 렌더링합니다.
 const CUSTOM_TIMETABLE_KEY = 'campusCustomTimetable_v1';
 const DAY_NAMES = ['', '월', '화', '수', '목', '금'];
 
@@ -527,7 +530,8 @@ editor.style.display = isScheduleTab && isTimetableEditing ? 'flex' : 'none';
 editor.querySelector('#ttReset').style.display = isCustom ? '' : 'none';
 }
 
-// 6. 반(A/B) 선택에 따른 시간표 및 과제 전체 갱신
+// 6. 반 선택에 따른 시간표 및 과제 전체 갱신
+// 학과에 따라 A/B 외의 반 이름도 올 수 있으므로 현재 학과의 반 목록을 사용합니다.
 function renderClass(className) {
 currentClass = className;
 const data = getCurrentTimetable(className);

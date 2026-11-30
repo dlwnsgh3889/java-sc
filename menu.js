@@ -1,6 +1,8 @@
+// 화면 이동 및 사용자 설정 기능: 하단 탭과 학과·학년·반 선택을 연결합니다.
 window.CampusFeatures = window.CampusFeatures || {};
 
 // 1. 하단 내비게이션 탭 전환 기능
+// data-tab 값과 현재 탭을 비교해 카드 표시, 제목, 공지 링크 상태를 바꿉니다.
 function switchTab(target) {
   const mainEl = document.querySelector('#mainContainer');
   const cards = document.querySelectorAll('main .card');
@@ -43,6 +45,7 @@ function initializeNavigation() {
 }
 
 // 2. 초기 소속 설정 및 소속 변경 모달 기능
+// 선택한 소속은 시간표와 교수 랭킹에 전달해 각 화면의 기준으로 사용합니다.
 function initializeUserSetup() {
   const overlay = document.getElementById('setupOverlay');
   const form = document.getElementById('setupForm');
@@ -167,4 +170,3 @@ function initializeUserSetup() {
 
 window.CampusFeatures.initializeNavigation = initializeNavigation;
 window.CampusFeatures.initializeUserSetup = initializeUserSetup;
-

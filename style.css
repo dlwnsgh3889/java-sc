@@ -1,3 +1,4 @@
+/* 공용 스타일시트: 대시보드와 맛집 지도 화면의 색상, 레이아웃, 반응형 스타일을 관리합니다. */
 @import url('https://jsdelivr.net');
 
 :root {
@@ -105,14 +106,20 @@ button:active,
 }
 
 /* ===== 메인 그리드 레이아웃 (정상 간격 복구) ===== */
+/* 왼쪽 주요 정보와 오른쪽 과제·랭킹·뉴스를 3:2 비율로 배치합니다. */
 main {
     max-width: 1120px;
     margin: 22px auto;
     padding: 0 20px;
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     gap: 18px;
     align-items: start;
+}
+
+.left-col,
+.right-col {
+    min-width: 0;
 }
 
 main.single {
@@ -148,6 +155,30 @@ main.notice-single-view {
 
 .card.hidden {
     display: none;
+}
+
+.right-col > .card {
+    /* 오른쪽 카드의 정보 밀도를 높여 화면의 불필요한 세로 여백을 줄입니다. */
+    padding: 15px 17px;
+    margin-bottom: 14px;
+}
+
+.right-col h2 {
+    font-size: 0.98rem;
+    margin-bottom: 9px;
+    padding-bottom: 8px;
+}
+
+.right-col li {
+    padding: 7px 4px;
+}
+
+.right-col .prof-rank-item {
+    padding: 7px 4px;
+}
+
+.right-col .notice-more-link {
+    margin-top: 8px;
 }
 
 h2 {
@@ -1121,5 +1152,3 @@ width: 100%;
 justify-content: space-between;
 }
 }
-
-
