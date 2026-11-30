@@ -3,7 +3,6 @@
 // - 교수님 랭킹(별점·한줄 의견)을 SQLite 데이터베이스(data/campus.db)에 저장해 모든 사용자가 공유합니다.
 // - 교수님 명단은 data/professors.json 에서 관리하며, 서버를 켤 때 DB에 반영됩니다.
 // 실행: node server.js  →  http://localhost:3000
-// 브라우저 요청은 /api 경로에서 처리하고, 그 외 경로는 정적 웹 파일로 제공합니다.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -162,7 +161,6 @@ const cleanText = (value, maxLength) => String(value ?? '').trim().slice(0, maxL
 // ---------- API ----------
 // GET  /api/professors        → 전체 학과 랭킹 데이터
 // POST /api/professors/rate   → { dept, profId, profName, subject, star, comment } 평가 1건 저장
-// 아래 분기에서 요청 자료를 검증한 뒤 랭킹 조회 또는 평가 저장을 수행합니다.
 async function handleApi(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/api/professors') {
     return sendJSON(res, 200, getAllStores());
@@ -199,7 +197,6 @@ async function handleApi(req, res, pathname) {
 }
 
 // ---------- 정적 파일 ----------
-// HTML, CSS, JS 파일을 제공하되 데이터베이스와 숨김 파일은 공개하지 않습니다.
 function serveStatic(res, pathname) {
   if (pathname === '/') pathname = START_PAGE;
   const filePath = path.normalize(path.join(ROOT, pathname));
