@@ -27,9 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2500);
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
 
-      const url = 'https://open-meteo.com';
+      const url = 'https://ope  n-meteo.com';
       const response = await fetch(url, { signal: controller.signal });
       clearTimeout(timeoutId);
 
@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2500);
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
 
       const googleKrRss = encodeURIComponent('https://google.com');
       const response = await fetch(`https://rss2json.com{googleKrRss}`, {
@@ -184,63 +184,63 @@ document.addEventListener('DOMContentLoaded', () => {
       renderKoreanNews(liveKoreanNews);
     } catch (e) {
       // 방화벽 차단 시: 매일 자정(하루 단위)마다 자동으로 바뀌는 뉴스 목록
-      const newsPool = new Array(
+      const newsPool = [
         {
           title: '정부, 차세대 AI·반도체 인재 양성 및 대학 산학협력 지원 확대',
           source: '연합뉴스',
-          link: 'https://naver.commain/list.naver?mode=LPOD&mid=sec&oid=001'
+          link: 'https://naver.com/main/list.naver?mode=LPOD&mid=sec&oid=001'
         },
         {
           title: '국내 주요 IT·소프트웨어 기업 신입 개발자 공개채용 및 인턴십 모집',
           source: 'ZDNet Korea',
-          link: 'https://naver.comsection/105'
+          link: 'https://naver.com/section/105'
         },
         {
           title: '전국 대학가 현장실습 · 조기취업 연계 프로그램 참여 학생 모집',
           source: 'KBS뉴스',
-          link: 'https://naver.commain/list.naver?mode=LPOD&mid=sec&oid=056'
+          link: 'https://naver.com/main/list.naver?mode=LPOD&mid=sec&oid=056'
         },
         {
           title: '교육부, 2026학년도 국가장학금 및 대학생 생활안정 지원금 안내',
           source: 'YTN',
-          link: 'https://naver.comsection/102'
+          link: 'https://naver.com/section/102'
         },
         {
           title: '생성형 AI 활용 소프트웨어 개발 역량, 기업 채용 핵심 기준으로 부상',
           source: '전자신문',
-          link: 'https://naver.comsection/105'
+          link: 'https://naver.com/section/105'
         },
         {
           title: '클라우드·보안 엔지니어 수요 급증…관련 자격증 취득 열기 확산',
           source: '디지털타임스',
-          link: 'https://naver.comsection/105'
+          link: 'https://naver.com/section/105'
         },
         {
           title: '청년층 교통비 절감 K-패스 혜택 확대…대학생 이용률 꾸준한 증가세',
           source: 'MBC뉴스',
-          link: 'https://naver.comsection/101'
+          link: 'https://naver.com/section/101'
         },
         {
           title: '전국 대체로 맑고 큰 일교차…등·하굣길 체온 유지 및 건강 관리 유의',
           source: 'SBS뉴스',
-          link: 'https://naver.commain/list.naver?mode=LPOD&mid=sec&oid=055'
+          link: 'https://naver.com/main/list.naver?mode=LPOD&mid=sec&oid=055'
         },
         {
           title: '오픈소스 프로젝트 기여 경험, SW 개발직군 서류 전형 우대 추세',
           source: '블로터',
-          link: 'https://naver.comsection/105'
+          link: 'https://naver.com/section/105'
         }
-      );
+      ];
 
       // 오늘 날짜(1970년 이후 경과 일수)를 계산해 하루(24시간)마다 인덱스가 1씩 증가
       const todayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
       const len = newsPool.length;
 
-      const dailyNews = new Array(
-        newsPool.at(todayIndex % len),
-        newsPool.at((todayIndex + 3) % len),
-        newsPool.at((todayIndex + 6) % len)
-      );
+      const dailyNews = [
+        newsPool[todayIndex % len],
+        newsPool[(todayIndex + 3) % len],
+        newsPool[(todayIndex + 6) % len]
+      ];
 
       renderKoreanNews(dailyNews);
     }
