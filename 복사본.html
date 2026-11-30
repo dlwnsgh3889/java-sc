@@ -16,9 +16,12 @@
         <div class="form-group">
           <label for="selectDept">학과</label>
           <select id="selectDept" required>
-            <option value="스마트소프트웨어학과">스마트소프트웨어학과</option>
-            <option value="스마트기계공학과">스마트기계공학과</option>
-            <option value="스마트전기전자공학과">스마트전기전자공학과</option>
+            <option value="전기전자공학과" data-years="2">전기전자공학과</option>
+            <option value="스마트전기전자공학과" data-years="3">스마트전기전자공학과</option>
+            <option value="기계공학과" data-years="2">기계공학과</option>
+            <option value="스마트기계공학과" data-years="3">스마트기계공학과</option>
+            <option value="스마트소프트웨어학과" data-years="3" data-advanced="true" selected>스마트소프트웨어학과</option>
+            <option value="자유전공학과" data-years="3">자유전공학과</option>
           </select>
         </div>
         <div class="form-group">
@@ -27,6 +30,7 @@
             <option value="1">1학년</option>
             <option value="2">2학년</option>
             <option value="3">3학년</option>
+            <option value="심화">심화</option>
           </select>
         </div>
         <div class="form-group">
@@ -68,6 +72,9 @@
   </header>
 
   <main id="mainContainer">
+    
+      
+
     <div class="left-col">
       <section class="card" data-tab="main">
         <h2>📅 <span class="class-title-text">A반</span> 오늘의 시간표 <span id="todayDayBadge" class="today-day-badge muted"></span></h2>
@@ -115,7 +122,11 @@
           </div>
         </div>
         <div id="mealPanel" class="meal-panel meal-panel-spaced"></div>
-        <a href="https://yc.ac.kr" target="_blank" rel="noopener noreferrer" class="button outline meal-link">Meal Care 앱에서 메뉴 확인하기 ↗</a>
+        <!-- 기존 Meal Care 버튼 대신 food.html로 연결 -->
+        <a href="맛집.html" class="button outline meal-link">
+        🗺️ 연암공대 주변 맛집 지도 보기 →</a>
+<p class="muted meal-note">학식 외에 가좌동 캠퍼스 인근 추천 밥집·혼밥·카페를 지도로 확인하세요.</p>
+        <p class="muted meal-note">학식 외에 가좌동 캠퍼스 인근 식당·카페를 네이버 지도에서 바로 확인하세요.</p>
         <p class="muted meal-note">표시 메뉴는 화면 시연용 예시입니다. 실제 메뉴·알레르기 정보는 Meal Care에서 확인하세요.</p>
       </section>
     </div>

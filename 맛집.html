@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>연암공대 주변 맛집 지도 - 캠퍼스 라이프 어시스턴트</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="top">
+      <div>
+        <h1>🍽️ 연암공대 주변 맛집 지도</h1>
+        <p class="subtitle">진주시 가좌동 캠퍼스 인근 학생 추천 밥집 · 혼밥 · 카페 가이드</p>
+      </div>
+      <a href="index.html" class="weather-pill">← 대시보드로 돌아가기</a>
+    </div>
+  </header>
+
+  <div style="max-width: 1120px; margin: 22px auto; padding: 0 20px;">
+    <!-- 필터 & 검색 툴바 -->
+    <div class="food-toolbar">
+      <div class="filter-group" id="filterGroup">
+        <button class="filter-btn active" data-cat="all">전체</button>
+        <button class="filter-btn" data-cat="한식">🍚 한식·백반</button>
+        <button class="filter-btn" data-cat="혼밥">🍜 혼밥·분식</button>
+        <button class="filter-btn" data-cat="양식">🍛 돈까스·일식</button>
+        <button class="filter-btn" data-cat="카페">☕ 카페·카공</button>
+      </div>
+      <div class="search-actions">
+        <input type="text" id="searchInput" class="search-input" placeholder="가게명, 메뉴 검색..." />
+        <button type="button" id="randomBtn" class="random-btn">🎲 오늘 뭐 먹지?</button>
+      </div>
+    </div>
+
+    <!-- 메인 2단 구성 (좌: 자체 제작 캠퍼스 지도 / 우: 맛집 리스트) -->
+    <div class="map-layout">
+      <div class="card">
+        <h2>
+          <span>🗺️ 가좌캠퍼스 주변 약도</span>
+          <span class="muted" style="font-size: 0.78rem; font-weight: 500;">지도 위 핀을 클릭해 보세요</span>
+        </h2>
+
+        <div class="custom-map-wrap">
+          <svg id="campusMap" viewBox="0 0 640 400" xmlns="http://w3.org">
+            <rect width="640" height="400" fill="#eef4f8" />
+            <rect x="20" y="25" width="220" height="170" rx="18" fill="#dbeafe" stroke="#93c5fd" stroke-width="2" />
+            <text x="130" y="95" text-anchor="middle" font-size="16" font-weight="800" fill="#1e3a8a">연암공과대학교</text>
+            <text x="130" y="116" text-anchor="middle" font-size="11" font-weight="600" fill="#3b82f6">가좌캠퍼스 본관 · 공학관</text>
+
+            <path d="M 0 355 Q 320 330 640 365 L 640 400 L 0 400 Z" fill="#bae6fd" opacity="0.65" />
+            <text x="530" y="382" font-size="11" font-weight="700" fill="#0284c7">가좌천 산책로</text>
+
+            <path d="M 130 195 L 130 265 L 610 265" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M 130 195 L 130 265 L 610 265" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 6" />
+            <path d="M 330 30 L 330 340" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" />
+            <path d="M 490 50 L 490 340" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" />
+
+            <text x="130" y="197" text-anchor="middle" font-size="11" font-weight="800" fill="#facc15">🏫 대학 정문</text>
+
+            <text x="380" y="269" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">가좌동 대학로 (먹자골목)</text>
+            <text x="330" y="140" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b" transform="rotate(-90 330 140)">개양오거리 방면</text>
+
+            <g id="mapPinsLayer"></g>
+          </svg>
+        </div>
+
+        <div class="detail-box" id="detailBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📋 추천 식당 목록</span>
+          <span id="countBadge" style="font-size: 0.82rem; color: var(--blue);">총 8곳</span>
+        </h2>
+        <ul class="food-list" id="foodList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- data.js 하나만 연결하면 모든 맛집 데이터와 지도 기능이 자동 실행됩니다 -->
+  <script src="data.js"></script>
+</body>
+</html>
