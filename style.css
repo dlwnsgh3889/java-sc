@@ -1038,6 +1038,8 @@ svg#campusMap {
 .map-pin { cursor: pointer; transition: transform 0.2s ease; }
 .map-pin:hover .pin-circle { r: 17; }
 .map-pin.selected .pin-pulse { animation: pulseRing 1.4s infinite; }
+.map-pin:focus { outline: none; }
+.map-pin:focus .pin-circle { stroke: #0f172a; stroke-width: 4; }
 
 @keyframes pulseRing {
     0% { r: 15; opacity: 0.8; }
@@ -1061,6 +1063,13 @@ svg#campusMap {
 }
 
 .detail-name { font-size: 1.1rem; font-weight: 800; color: var(--navy); margin: 0; }
+.map-note {
+    margin: 10px 0;
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+.place-map-link { width: fit-content; }
 .detail-badge {
     font-size: 0.76rem;
     font-weight: 800;
@@ -1137,7 +1146,8 @@ svg#campusMap {
 /* ===== 모바일 반응형 ===== */
 @media (max-width: 860px) {
 main,
-.notice-split-row {
+.notice-split-row,
+.map-layout {
 grid-template-columns: 1fr;
 }
 .notice-split-row {

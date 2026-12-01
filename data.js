@@ -236,107 +236,30 @@ window.CampusFeatures.initializeMealMenu = initializeMealMenu;
 
 
 // ==========================================================================
-// 5. 연암공대 주변 맛집 지도 데이터 및 기능 (food.html 전용)
+// 5. 연암공대 주변 맛집 지도 데이터 및 기능 (맛집.html 전용)
 // ==========================================================================
-// 음식점 좌표와 설명을 지도 핀, 검색 목록, 상세 정보 화면에서 함께 사용합니다.
-window.CampusData.nearbyPlaces = new Array(
-  {
-    id: 1,
-    name: '가좌 한솥도시락 연암공대점',
-    cat: '혼밥',
-    menu: '치킨마요 · 돈까스도련님 · 왕카레돈까스',
-    price: '4,500 ~ 7,500원',
-    dist: '정문 도보 2분',
-    hours: '09:00 ~ 20:30',
-    tip: '공강 30분 컷 가능! 점심 피크시간엔 미리 주문 추천',
-    x: 195,
-    y: 230
-  },
-  {
-    id: 2,
-    name: '정문 앞 뚝배기 국밥·찌개',
-    cat: '한식',
-    menu: '돼지국밥 · 얼큰순두부찌개 · 제육볶음정식',
-    price: '7,500 ~ 9,000원',
-    dist: '정문 도보 3분',
-    hours: '10:00 ~ 21:00',
-    tip: '공기밥 무한리필! 추운 날이나 해장할 때 최고 인기',
-    x: 265,
-    y: 295
-  },
-  {
-    id: 3,
-    name: '가좌동 수제 돈까스 & 카레',
-    cat: '양식',
-    menu: '등심돈까스 · 치즈롤까스 · 반반카레',
-    price: '8,500 ~ 10,500원',
-    dist: '정문 도보 4분',
-    hours: '11:00 ~ 20:00 (브레이크 15~17시)',
-    tip: '바삭한 일식 돈까스 맛집, 점심엔 웨이팅 조금 있음',
-    x: 375,
-    y: 225
-  },
-  {
-    id: 4,
-    name: '캠퍼스 분식 & 김밥천국',
-    cat: '혼밥',
-    menu: '참치김밥 · 치즈라볶이 · 오므라이스',
-    price: '4,000 ~ 7,500원',
-    dist: '정문 도보 3분',
-    hours: '08:30 ~ 21:00',
-    tip: '아침 수업 전 김밥 포장하기 딱 좋은 위치',
-    x: 255,
-    y: 225
-  },
-  {
-    id: 5,
-    name: '메가MGC커피 연암공대점',
-    cat: '카페',
-    menu: '아이스 아메리카노 · 큐브라떼 · 크로플',
-    price: '2,000 ~ 4,500원',
-    dist: '정문 도보 2분',
-    hours: '08:00 ~ 22:00',
-    tip: '등굣길 테이크아웃 성지, 가성비 대용량 음료',
-    x: 175,
-    y: 295
-  },
-  {
-    id: 6,
-    name: '가좌동 엄마손 백반집',
-    cat: '한식',
-    menu: '오늘의 가정식 백반 · 고등어구이 정식',
-    price: '8,000원',
-    dist: '정문 도보 5분',
-    hours: '11:00 ~ 19:30',
-    tip: '매일 반찬 6가지가 바뀌어서 학식 질릴 때 추천',
-    x: 435,
-    y: 295
-  },
-  {
-    id: 7,
-    name: '우동 & 덮밥 전문점 멘야',
-    cat: '양식',
-    menu: '규동 · 가츠동 · 새우튀김우동',
-    price: '7,500 ~ 9,500원',
-    dist: '정문 도보 6분',
-    hours: '11:00 ~ 20:30',
-    tip: '1인 바 테이블 좌석이 잘 되어 있어 혼밥하기 편함',
-    x: 535,
-    y: 225
-  },
-  {
-    id: 8,
-    name: '스터디 카페 & 라운지 가좌',
-    cat: '카페',
-    menu: '핸드드립 · 바닐라라떼 · 허니브레드',
-    price: '4,000 ~ 6,000원',
-    dist: '정문 도보 6분',
-    hours: '09:00 ~ 23:00',
-    tip: '전 좌석 콘센트 완비, 팀플 및 시험기간 카공 추천',
-    x: 545,
-    y: 295
-  }
-);
+// 상호와 대략적인 위치는 사용자가 제공한 지도 사진을 참고해 수동으로 표시합니다.
+window.CampusData.nearbyPlaces = [
+  { id: 1, name: '맥도날드', cat: '양식', area: '가좌동 대학로', x: 540, y: 172 },
+  { id: 2, name: '신전떡볶이', cat: '혼밥', area: '개양오거리 방면', x: 418, y: 210 },
+  { id: 3, name: '지코바', cat: '혼밥', area: '개양오거리 방면', x: 438, y: 190 },
+  { id: 4, name: '란방집', cat: '한식', area: '가좌천 건너편', x: 405, y: 258 },
+  { id: 5, name: '테일러커피', cat: '카페', area: '가좌천 건너편', x: 382, y: 300 },
+  { id: 6, name: '류센소', cat: '양식', area: '가좌동 대학로', x: 406, y: 338 },
+  { id: 7, name: '피나치공', cat: '양식', area: '가좌동 대학로', x: 442, y: 290 },
+  { id: 8, name: '카페502', cat: '카페', area: '학교 동쪽', x: 342, y: 124 },
+  { id: 9, name: '온플로우', cat: '카페', area: '학교 동쪽', x: 282, y: 82 },
+  { id: 10, name: '허니커피', cat: '카페', area: '가호로 주변', x: 610, y: 126 },
+  { id: 11, name: '인카페', cat: '카페', area: '가호로 주변', x: 624, y: 150 },
+  { id: 12, name: '조가비', cat: '한식', area: '가호로 주변', x: 585, y: 224 },
+  { id: 13, name: '명륜진사갈비', cat: '한식', area: '가호로 주변', x: 570, y: 250 },
+  { id: 14, name: '정직유부', cat: '혼밥', area: '가호로 주변', x: 592, y: 277 },
+  { id: 15, name: '생초식당 본점', cat: '한식', area: '가호로 주변', x: 505, y: 176 },
+  { id: 16, name: '불타는연탄집', cat: '한식', area: '동부로 주변', x: 520, y: 333 },
+  { id: 17, name: '노다지식당', cat: '한식', area: '동부로 주변', x: 572, y: 335 },
+  { id: 18, name: '대도해물탕', cat: '한식', area: '동부로 주변', x: 636, y: 374 },
+  { id: 19, name: '파리바게뜨', cat: '카페', area: '가호로 주변', x: 510, y: 216 }
+];
 
 function initializeFoodMap() {
   const pinsLayer = document.getElementById('mapPinsLayer');
@@ -357,7 +280,8 @@ function initializeFoodMap() {
     return places.filter((p) => {
       const matchCat = currentCat === 'all' || p.cat === currentCat;
       const kw = searchKeyword.trim().toLowerCase();
-      return matchCat && (!kw || p.name.toLowerCase().includes(kw) || p.menu.toLowerCase().includes(kw));
+      const searchableText = `${p.name} ${p.cat} ${p.area}`.toLowerCase();
+      return matchCat && (!kw || searchableText.includes(kw));
     });
   }
 
@@ -366,16 +290,10 @@ function initializeFoodMap() {
     detailBoxEl.innerHTML = `
       <div class="detail-header">
         <h3 class="detail-name">${place.id}. ${place.name}</h3>
-        <span class="detail-badge">${place.cat} · ${place.dist}</span>
+        <span class="detail-badge">${place.cat} · ${place.area}</span>
       </div>
-      <p style="margin: 4px 0 0; font-size: 0.9rem;"><strong>대표 메뉴:</strong> ${place.menu}</p>
-      <div class="detail-grid">
-        <div class="detail-item"><span class="detail-label">💰 평균 가격대</span><span class="detail-val">${place.price}</span></div>
-        <div class="detail-item"><span class="detail-label">🕒 영업 시간</span><span class="detail-val">${place.hours}</span></div>
-      </div>
-      <p style="margin: 10px 0 0; font-size: 0.83rem; color: #0369a1; background: #e0f2fe; padding: 8px 11px; border-radius: 8px;">
-        💡 <strong>학생 꿀팁:</strong> ${place.tip}
-      </p>
+      <p class="map-note">사진을 참고해 표시한 대략적인 위치입니다. 정확한 위치와 영업 정보는 지도에서 확인해 주세요.</p>
+      <a class="button outline place-map-link" href="https://map.kakao.com/link/search/${encodeURIComponent(`진주 ${place.name}`)}" target="_blank" rel="noopener noreferrer">카카오맵에서 검색 ↗</a>
     `;
   }
 
@@ -387,34 +305,38 @@ function initializeFoodMap() {
       const isSelected = p.id === selectedId;
       const color = isSelected ? '#dc2626' : (catColors[p.cat] || '#2563eb');
       return `
-        <g class="map-pin ${isSelected ? 'selected' : ''}" data-id="${p.id}" transform="translate(${p.x}, ${p.y})">
+        <g class="map-pin ${isSelected ? 'selected' : ''}" data-id="${p.id}" role="button" tabindex="0" aria-label="${p.id}번 ${p.name}" transform="translate(${p.x}, ${p.y})">
+          <title>${p.name}</title>
           <circle class="pin-pulse" cx="0" cy="0" r="15" fill="${color}" opacity="0" />
           <circle class="pin-circle" cx="0" cy="0" r="${isSelected ? 16 : 13}" fill="${color}" stroke="#ffffff" stroke-width="2.5" />
           <text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${p.id}</text>
-          <text x="0" y="29" text-anchor="middle" font-size="9.5" font-weight="700" fill="${isSelected ? '#ffffff' : '#0f172a'}">
-            ${p.name.length > 9 ? p.name.slice(0, 9) + '…' : p.name}
-          </text>
         </g>`;
     }).join('');
 
     foodListEl.innerHTML = filtered.length === 0
       ? `<li style="text-align:center; color:var(--muted); padding:30px 0;">검색 조건에 맞는 식당이 없습니다.</li>`
       : filtered.map((p) => `
-        <li class="food-item ${p.id === selectedId ? 'selected' : ''}" data-id="${p.id}">
+        <li class="food-item ${p.id === selectedId ? 'selected' : ''}" data-id="${p.id}" role="button" tabindex="0">
           <div class="food-item-top">
             <span class="food-item-title">${p.id}. ${p.name}</span>
-            <span class="food-item-dist">${p.dist}</span>
+            <span class="food-item-dist">${p.area}</span>
           </div>
-          <p class="food-item-menu">${p.menu}</p>
-          <span class="food-item-meta">${p.cat} · ${p.price}</span>
+          <span class="food-item-meta">${p.cat}</span>
         </li>`).join('');
 
     document.querySelectorAll('.map-pin, .food-item').forEach((el) => {
-      el.addEventListener('click', () => {
+      const selectPlace = () => {
         selectedId = Number(el.dataset.id);
         const target = places.find((item) => item.id === selectedId);
         renderAll();
         renderDetail(target);
+      };
+      el.addEventListener('click', selectPlace);
+      el.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectPlace();
+        }
       });
     });
 

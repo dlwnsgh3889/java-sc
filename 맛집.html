@@ -12,7 +12,7 @@
     <div class="top">
       <div>
         <h1>🍽️ 연암공대 주변 맛집 지도</h1>
-        <p class="subtitle">진주시 가좌동 캠퍼스 인근 학생 추천 밥집 · 혼밥 · 카페 가이드</p>
+        <p class="subtitle">사진을 참고해 직접 그린 가좌동 주변 가게 안내</p>
       </div>
       <a href="복사본.html" class="weather-pill">← 대시보드로 돌아가기</a>
     </div>
@@ -23,13 +23,13 @@
     <div class="food-toolbar">
       <div class="filter-group" id="filterGroup">
         <button class="filter-btn active" data-cat="all">전체</button>
-        <button class="filter-btn" data-cat="한식">🍚 한식·백반</button>
-        <button class="filter-btn" data-cat="혼밥">🍜 혼밥·분식</button>
-        <button class="filter-btn" data-cat="양식">🍛 돈까스·일식</button>
-        <button class="filter-btn" data-cat="카페">☕ 카페·카공</button>
+        <button class="filter-btn" data-cat="한식">🍚 한식·고기</button>
+        <button class="filter-btn" data-cat="혼밥">🍜 분식·간편식</button>
+        <button class="filter-btn" data-cat="양식">🍔 패스트푸드·일식</button>
+        <button class="filter-btn" data-cat="카페">☕ 카페·베이커리</button>
       </div>
       <div class="search-actions">
-        <input type="text" id="searchInput" class="search-input" placeholder="가게명, 메뉴 검색..." />
+        <input type="text" id="searchInput" class="search-input" placeholder="가게명, 구역 검색..." />
         <button type="button" id="randomBtn" class="random-btn">🎲 오늘 뭐 먹지?</button>
       </div>
     </div>
@@ -39,30 +39,58 @@
       <div class="card">
         <h2>
           <span>🗺️ 가좌캠퍼스 주변 약도</span>
-          <span class="muted" style="font-size: 0.78rem; font-weight: 500;">지도 위 핀을 클릭해 보세요</span>
+          <span class="muted" style="font-size: 0.78rem; font-weight: 500;">번호 핀을 누르면 위치와 지도 검색이 열립니다</span>
         </h2>
 
         <!-- SVG 약도와 맛집 좌표 핀은 data.js가 채웁니다. -->
         <div class="custom-map-wrap">
-          <svg id="campusMap" viewBox="0 0 640 400" xmlns="http://w3.org">
-            <rect width="640" height="400" fill="#eef4f8" />
-            <rect x="20" y="25" width="220" height="170" rx="18" fill="#dbeafe" stroke="#93c5fd" stroke-width="2" />
-            <text x="130" y="95" text-anchor="middle" font-size="16" font-weight="800" fill="#1e3a8a">연암공과대학교</text>
-            <text x="130" y="116" text-anchor="middle" font-size="11" font-weight="600" fill="#3b82f6">가좌캠퍼스 본관 · 공학관</text>
+          <svg id="campusMap" viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="연암공과대학교와 주변 가게를 표시한 직접 제작 약도">
+            <rect width="680" height="430" fill="#f4f3ed" />
+            <path d="M0 0H680V48Q570 70 470 40T260 50T0 38Z" fill="#d8eaf0" />
+            <path d="M0 350Q130 327 228 352T432 346T680 355V430H0Z" fill="#e2eee0" />
 
-            <path d="M 0 355 Q 320 330 640 365 L 640 400 L 0 400 Z" fill="#bae6fd" opacity="0.65" />
-            <text x="530" y="382" font-size="11" font-weight="700" fill="#0284c7">가좌천 산책로</text>
+            <g fill="#e8e3d6" stroke="#d4cebf" stroke-width="1">
+              <rect x="430" y="76" width="74" height="48" rx="6" />
+              <rect x="514" y="72" width="70" height="52" rx="6" />
+              <rect x="592" y="76" width="72" height="48" rx="6" />
+              <rect x="438" y="190" width="68" height="47" rx="6" />
+              <rect x="516" y="188" width="72" height="50" rx="6" />
+              <rect x="596" y="188" width="68" height="50" rx="6" />
+              <rect x="430" y="264" width="76" height="52" rx="6" />
+              <rect x="516" y="264" width="72" height="52" rx="6" />
+              <rect x="598" y="264" width="66" height="52" rx="6" />
+            </g>
+            <g fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M224 159L680 159" />
+              <path d="M385 52L395 430" />
+              <path d="M505 52L515 430" />
+              <path d="M596 52L603 430" />
+              <path d="M275 244L680 244" />
+              <path d="M310 328L680 328" />
+            </g>
+            <g fill="none" stroke="#d5d1c8" stroke-width="1.5" stroke-dasharray="7 7">
+              <path d="M224 159L680 159" />
+              <path d="M385 52L395 430" />
+              <path d="M505 52L515 430" />
+              <path d="M596 52L603 430" />
+              <path d="M275 244L680 244" />
+              <path d="M310 328L680 328" />
+            </g>
 
-            <path d="M 130 195 L 130 265 L 610 265" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M 130 195 L 130 265 L 610 265" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 6" />
-            <path d="M 330 30 L 330 340" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" />
-            <path d="M 490 50 L 490 340" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" />
-
-            <text x="130" y="197" text-anchor="middle" font-size="11" font-weight="800" fill="#facc15">🏫 대학 정문</text>
-
-            <text x="380" y="269" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">가좌동 대학로 (먹자골목)</text>
-            <text x="330" y="140" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b" transform="rotate(-90 330 140)">개양오거리 방면</text>
-
+            <rect x="24" y="68" width="220" height="214" rx="18" fill="#dceaf5" stroke="#b9d1e4" stroke-width="2" />
+            <rect x="52" y="92" width="86" height="52" rx="8" fill="#c6d9e8" />
+            <rect x="148" y="92" width="70" height="52" rx="8" fill="#c6d9e8" />
+            <rect x="48" y="160" width="170" height="91" rx="8" fill="#c6d9e8" />
+            <rect x="72" y="298" width="34" height="25" rx="4" fill="#bad5ae" />
+            <rect x="122" y="298" width="34" height="25" rx="4" fill="#bad5ae" />
+            <text x="134" y="188" text-anchor="middle" font-size="17" font-weight="800" fill="#244b6b">연암공과대학교</text>
+            <text x="134" y="211" text-anchor="middle" font-size="11" font-weight="600" fill="#52738d">가좌캠퍼스</text>
+            <text x="136" y="273" text-anchor="middle" font-size="10" font-weight="700" fill="#52738d">정문 · 주차장</text>
+            <text x="401" y="150" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">가호로</text>
+            <text x="529" y="235" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">동부로</text>
+            <text x="344" y="250" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">개양오거리 방면</text>
+            <text x="564" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="#52738d">가좌동</text>
+            <text x="91" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#59845e">가좌천 공원</text>
             <g id="mapPinsLayer"></g>
           </svg>
         </div>
@@ -73,8 +101,8 @@
 
       <div class="card">
         <h2>
-          <span>📋 추천 식당 목록</span>
-          <span id="countBadge" style="font-size: 0.82rem; color: var(--blue);">총 8곳</span>
+          <span>📋 주변 가게 목록</span>
+          <span id="countBadge" style="font-size: 0.82rem; color: var(--blue);">총 19곳</span>
         </h2>
         <ul class="food-list" id="foodList"></ul>
       </div>
