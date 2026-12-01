@@ -186,8 +186,9 @@ function showMeal(mealKey) {
   // 주말 휴무 처리
   if (day === 0 || day === 6) {
     panel.innerHTML = `
-      <strong>${dateLabel} · 학생회관 식당 휴무</strong>
-      <p class="muted" style="margin-top:6px;">주말 및 공휴일은 학생식당을 운영하지 않습니다. 교내 편의점 또는 기숙사 식당을 이용해 주세요.</p>
+      <p class="meal-time">${dateLabel}</p>
+      <p class="meal-main">학생회관 식당 휴무</p>
+      <p class="meal-side">주말 및 공휴일은 학생식당을 운영하지 않습니다. 교내 편의점 또는 기숙사 식당을 이용해 주세요.</p>
     `;
     return;
   }
@@ -197,20 +198,16 @@ function showMeal(mealKey) {
   if (!meal) return;
 
   const status = getMealStatus(mealKey);
+  const timeText = String(meal.title).split(' · ').slice(1).join(' · ') || meal.title;
 
   panel.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-      <div>
-        <strong>${meal.title}</strong>
-        <span class="muted" style="font-size:0.78rem; margin-left:4px;">${dateLabel}</span>
-      </div>
-      <span style="font-size:0.74rem; font-weight:800; padding:3px 9px; border-radius:999px; color:${status.color}; background:${status.bg}; white-space:nowrap;">${status.text}</span>
+    <div class="meal-meta">
+      <p class="meal-time">${timeText} · ${dateLabel}</p>
+      <span class="meal-status" data-status="${status.text}">${status.text}</span>
     </div>
-    <p style="font-weight:600; color:#0f172a;">🍽️ ${meal.main}</p>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; font-size:0.84rem;">
-      <span class="muted">반찬: ${meal.side}</span>
-      <span style="font-weight:700; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:6px; white-space:nowrap;">${meal.kcal || ''}</span>
-    </div>
+    <p class="meal-main">${meal.main}</p>
+    <p class="meal-side">${meal.side}</p>
+    <p class="meal-kcal">${meal.kcal || ''}</p>
   `;
 }
 
@@ -273,7 +270,7 @@ function initializeFoodMap() {
 
   // 맛집 페이지에서만 약도 핀·가게 목록·상세 정보를 연결합니다.
   const places = window.CampusData.nearbyPlaces;
-  const catColors = { '한식': '#ef4444', '혼밥': '#f59e0b', '양식': '#2563eb', '카페': '#10b981' };
+  const catColors = { '한식': '#111111', '혼밥': '#FF5B1F', '양식': '#2F6BFF', '카페': '#0E8A6A' }; // style.css의 분류 색과 동일
   let selectedId = 1;
   let currentCat = 'all';
   let searchKeyword = '';
@@ -306,7 +303,7 @@ function initializeFoodMap() {
 
     pinsLayer.innerHTML = filtered.map((p) => {
       const isSelected = p.id === selectedId;
-      const color = isSelected ? '#dc2626' : (catColors[p.cat] || '#2563eb');
+      const color = isSelected ? '#B3390A' : (catColors[p.cat] || '#111111');
       return `
         <g class="map-pin ${isSelected ? 'selected' : ''}" data-id="${p.id}" role="button" tabindex="0" aria-label="${p.id}번 ${p.name}" transform="translate(${p.x}, ${p.y})">
           <title>${p.name}</title>
@@ -390,8 +387,11 @@ function initializeFoodMap() {
 
 window.CampusFeatures.initializeFoodMap = initializeFoodMap;
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeFoodMap);
-} else {
-  initializeFoodMap();
+// food-map.js(카카오맵)가 있는 페이지는 그쪽에서 필요할 때(키 없음·로드 실패) 손그림 약도를 실행합니다.
+if (!window.CampusFeatures.foodMapManaged) {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeFoodMap);
+  } else {
+    initializeFoodMap();
+  }
 }
