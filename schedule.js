@@ -206,7 +206,7 @@ function renderAssignments(className) {
   const assignmentListEl = document.querySelector('#assignmentList');
   if (!assignmentListEl) return;
 
-  // 렌더링 시점에도 기간이 지난 항목 자동 제거 및 정렬
+  // 화면을 그릴 때도 만료 과제를 제거하고 마감이 가까운 순으로 정렬합니다.
   const rawList = assignmentsStore[className] || [];
   const validList = rawList
     .filter((item) => getDiffDays(item.dueDate) >= 0)
@@ -341,6 +341,7 @@ renderAssignments(currentClass);
 const CUSTOM_TIMETABLE_KEY = 'campusCustomTimetable_v1';
 const DAY_NAMES = ['', '월', '화', '수', '목', '금'];
 
+// 과목명 등 사용자가 입력한 문자열을 HTML에 삽입하기 전에 안전하게 처리합니다.
 function escapeHTML(text) {
 return String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 }
@@ -393,6 +394,7 @@ saveCustomTimetables();
 afterTimetableChange();
 }
 
+// 시간표 변경을 저장한 뒤 시간표와 교수 랭킹을 다시 그립니다.
 function afterTimetableChange() {
 renderClass(currentClass);
 window.CampusFeatures.renderProfessorRanking?.();
@@ -473,6 +475,7 @@ const endSel = editor.querySelector('#ttEnd');
 if (Number(endSel.value) <= Number(e.target.value)) endSel.value = String(Number(e.target.value) + 1);
 });
 
+// 새 수업의 시간 범위와 기존 수업 중복을 검사한 뒤 저장합니다.
 editor.addEventListener('submit', (e) => {
 e.preventDefault();
 const name = editor.querySelector('#ttName').value.trim();

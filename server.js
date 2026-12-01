@@ -161,6 +161,7 @@ const cleanText = (value, maxLength) => String(value ?? '').trim().slice(0, maxL
 // ---------- API ----------
 // GET  /api/professors        → 전체 학과 랭킹 데이터
 // POST /api/professors/rate   → { dept, profId, profName, subject, star, comment } 평가 1건 저장
+// 요청 본문 크기와 입력값을 확인한 뒤 JSON 응답으로 결과를 돌려줍니다.
 async function handleApi(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/api/professors') {
     return sendJSON(res, 200, getAllStores());
@@ -197,6 +198,7 @@ async function handleApi(req, res, pathname) {
 }
 
 // ---------- 정적 파일 ----------
+// 허용된 웹 파일만 제공하고 데이터·숨김 파일 및 서버 코드 접근은 차단합니다.
 function serveStatic(res, pathname) {
   if (pathname === '/') pathname = START_PAGE;
   const filePath = path.normalize(path.join(ROOT, pathname));
@@ -224,6 +226,7 @@ function serveStatic(res, pathname) {
 }
 
 const server = http.createServer(async (req, res) => {
+  // URL 디코딩 오류는 400으로 처리하고, 요청 중 예외는 로그와 500 응답으로 기록합니다.
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

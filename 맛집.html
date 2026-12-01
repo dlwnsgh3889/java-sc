@@ -8,6 +8,7 @@
 </head>
 <body>
   <!-- 맛집 지도 전용 페이지: 공통 헤더 아래 검색·필터, 캠퍼스 지도, 추천 목록을 표시합니다. -->
+  <!-- 가게 정보와 좌표는 data.js에서 관리하며 확인되지 않은 메뉴·가격은 표시하지 않습니다. -->
   <header>
     <div class="top">
       <div>
@@ -19,7 +20,7 @@
   </header>
 
   <div style="max-width: 1120px; margin: 22px auto; padding: 0 20px;">
-    <!-- 필터 & 검색 툴바 -->
+    <!-- 분류 필터·키워드 검색·무작위 추천 컨트롤 -->
     <div class="food-toolbar">
       <div class="filter-group" id="filterGroup">
         <button class="filter-btn active" data-cat="all">전체</button>
@@ -42,7 +43,7 @@
           <span class="muted" style="font-size: 0.78rem; font-weight: 500;">번호 핀을 누르면 위치와 지도 검색이 열립니다</span>
         </h2>
 
-        <!-- SVG 약도와 맛집 좌표 핀은 data.js가 채웁니다. -->
+        <!-- 배경 약도는 SVG로 직접 그렸고, 번호 핀은 data.js가 가게 좌표에 맞춰 추가합니다. -->
         <div class="custom-map-wrap">
           <svg id="campusMap" viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="연암공과대학교와 주변 가게를 표시한 직접 제작 약도">
             <rect width="680" height="430" fill="#f4f3ed" />

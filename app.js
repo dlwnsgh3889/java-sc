@@ -1,4 +1,4 @@
-// 대시보드 공통 실행 파일: 기능 모듈을 시작하고 날씨·뉴스 API 결과를 화면에 반영합니다.
+// 대시보드 진입점: 화면 모듈을 초기화하고 날씨·뉴스 API 결과를 표시합니다.
 document.addEventListener('DOMContentLoaded', () => {
   // 1. 각 기능 모듈 초기화
   if (window.CampusFeatures) {
@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const descEl = document.querySelector('.weather-pill .w-desc');
     if (!iconEl || !tempEl || !descEl) return;
 
+    // 날씨 코드에 맞춰 아이콘·상태·우산 안내를 함께 갱신합니다.
     const renderWeatherUI = (temp, code, isDay) => {
       let icon = isDay ? '☀️' : '🌙';
       let status = '맑음';
@@ -198,6 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const listEl = document.querySelector('#koreaNewsList');
     if (!listEl) return;
 
+    // API 결과와 예비 뉴스 목록을 같은 카드 형식으로 표시합니다.
     const renderKoreanNews = (newsArray) => {
       listEl.innerHTML = newsArray
         .map(
@@ -245,6 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       renderKoreanNews(liveKoreanNews);
     } catch (e) {
+      // 외부 RSS 요청이 실패하면 날짜에 따라 준비된 뉴스 세 건을 노출합니다.
       const newsPool = [
         {
           title: '정부, 차세대 AI·반도체 인재 양성 및 대학 산학협력 지원 확대',

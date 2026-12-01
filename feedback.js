@@ -1,3 +1,4 @@
+// 교수님 별점·의견을 서버와 동기화하고 랭킹·FAQ·건의 화면을 초기화합니다.
 window.CampusFeatures = window.CampusFeatures || {};
 
 // 1. 교수님 랭킹 데이터 — 서버(server.js)의 data/professors.json 파일에 저장되어 모든 사용자가 공유
@@ -44,6 +45,7 @@ async function postProfessorRating(payload) {
 
 let activeProfDept = '스마트소프트웨어학과';
 
+// 사용자 입력을 HTML에 넣기 전에 특수문자를 이스케이프합니다.
 const escapeRankingText = (text) =>
   String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 

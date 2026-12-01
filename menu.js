@@ -95,6 +95,7 @@ function initializeUserSetup() {
 
   const gradeLabel = (grade) => (grade === '심화' ? '심화과정' : `${grade}학년`);
 
+  // 선택한 소속을 헤더 상태와 시간표·랭킹 화면에 전달합니다.
   function applyUserProfile(profile) {
     currentProfile = profile;
     const subtitleEl = document.querySelector('.subtitle');

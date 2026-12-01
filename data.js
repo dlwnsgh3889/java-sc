@@ -111,7 +111,7 @@ window.CampusData.getDefaultCourses = function (dept, grade, className) {
   return list.map(([day, hour, span, name, prof]) => ({ day, hour, span, name, prof: prof || '' }));
 };
 
-// 수업 목록 → 표 그리기용 rows / spans / cells 생성
+// 수업 객체 배열을 표의 행 데이터와 병합 셀·과목 메타데이터로 변환합니다.
 window.CampusData.makeTimetable = function (courses) {
   const rows = window.CampusData.TIMETABLE_HOURS.map((time) => [time, '', '', '', '', '']);
   const spans = {};
@@ -131,6 +131,7 @@ window.CampusData.gradeText = (grade) => (grade === '심화' ? '심화과정' : 
 
 // 3. 반별 과제 초기 데이터
 // 사용자가 과제를 저장하지 않은 경우 schedule.js가 이 목록을 첫 화면 데이터로 사용합니다.
+// 초기 D-day 표기는 페이지 최초 실행 시점을 기준으로 실제 날짜로 변환됩니다.
 window.CampusData.classData = {
   A: {
     assignments: [
@@ -270,6 +271,7 @@ function initializeFoodMap() {
   // food.html 페이지가 아닐 때는 실행하지 않음 (index.html 충돌 방지)
   if (!pinsLayer || !foodListEl || !detailBoxEl) return;
 
+  // 맛집 페이지에서만 약도 핀·가게 목록·상세 정보를 연결합니다.
   const places = window.CampusData.nearbyPlaces;
   const catColors = { '한식': '#ef4444', '혼밥': '#f59e0b', '양식': '#2563eb', '카페': '#10b981' };
   let selectedId = 1;
@@ -285,6 +287,7 @@ function initializeFoodMap() {
     });
   }
 
+  // 선택한 가게의 요약과 외부 지도 검색 링크를 표시합니다.
   function renderDetail(place) {
     if (!place) return;
     detailBoxEl.innerHTML = `
@@ -360,6 +363,7 @@ function initializeFoodMap() {
     });
   });
 
+  // 가게 이름·분류·구역을 기준으로 목록과 핀을 함께 검색합니다.
   const searchInput = document.getElementById('searchInput');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
@@ -370,6 +374,7 @@ function initializeFoodMap() {
 
   const randomBtn = document.getElementById('randomBtn');
   if (randomBtn) {
+    // 현재 필터와 검색 결과 안에서 한 곳을 무작위로 선택합니다.
     randomBtn.addEventListener('click', () => {
       const pool = getFilteredPlaces();
       if (!pool.length) return;
