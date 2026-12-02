@@ -93,7 +93,7 @@ function renderProfessorRanking(deptName = activeProfDept) {
   const emptyMessage = rankingServerOnline
     ? '시간표에 교수님 성함과 함께 수업을 추가하면 평가할 수 있어요.'
     : '랭킹 서버에 연결되지 않았어요. 터미널에서 node server.js 실행 후 http://localhost:3000 으로 접속해 주세요.';
-  const emptyHTML = `<li style="color:var(--muted); justify-content:center; padding:14px 0;">${emptyMessage}</li>`;
+  const emptyHTML = `<li class="list-empty">${emptyMessage}</li>`;
 
   // 평균 별점 높은 순 (동점 시 투표수 많은 순)
   const sorted = [...visibleList].sort((a, b) => {
@@ -101,21 +101,42 @@ function renderProfessorRanking(deptName = activeProfDept) {
     return b.votes - a.votes;
   });
 
+  const scoreText = (item) => (item.votes ? `★ ${item.rating.toFixed(1)} · ${item.votes}표` : '아직 평가 없음');
+
+  // 교수랭킹 탭: 한 줄 목록
   const buildRankingHTML = (list) =>
     list
       .map((item, idx) => {
         const rank = idx + 1;
         const medalClass = rank <= 3 ? `rank-${rank}` : '';
         return `
-          <li class="prof-rank-item">
+          <li class="prof-rank-item ${medalClass}">
             <div class="prof-rank-left">
-              <span class="rank-medal ${medalClass}">${rank}</span>
+              <span class="rank-medal ${medalClass}">${String(rank).padStart(2, '0')}</span>
               <div class="prof-info">
                 <span class="prof-name">${escapeRankingText(item.name)}</span>
                 <span class="prof-subject">${escapeRankingText(item.subject)}</span>
               </div>
             </div>
-            <span class="prof-score">${item.votes ? `★ ${item.rating.toFixed(1)} (${item.votes}표)` : '아직 평가 없음'}</span>
+            <span class="prof-score">${scoreText(item)}</span>
+          </li>
+        `;
+      })
+      .join('') || emptyHTML;
+
+  // 메인 화면: TOP 3 카드
+  const buildRankingCards = (list) =>
+    list
+      .map((item, idx) => {
+        const rank = idx + 1;
+        return `
+          <li class="rank-card rank-${rank}">
+            <span class="rank-no">${String(rank).padStart(2, '0')}</span>
+            <div class="prof-info">
+              <span class="prof-name">${escapeRankingText(item.name)}</span>
+              <span class="prof-subject">${escapeRankingText(item.subject)}</span>
+            </div>
+            <span class="prof-score">${scoreText(item)}</span>
           </li>
         `;
       })
@@ -126,21 +147,19 @@ function renderProfessorRanking(deptName = activeProfDept) {
   if (mainListEl) {
     const latestReview = reviews.at(0);
     const latestReviewHTML = latestReview
-      ? `<li style="background:#f8fbfe; border-radius:8px; padding:10px 12px; margin-top:8px; border-bottom:0; display:block;">
-           <div style="font-size:0.78rem; color:var(--blue); font-weight:700; margin-bottom:2px;">
-             💬 최신 의견 · ${escapeRankingText(latestReview.profName)} (${'★'.repeat(latestReview.star)})
-           </div>
-           <div style="font-size:0.84rem; color:var(--ink);">"${escapeRankingText(latestReview.comment)}"</div>
+      ? `<li class="latest-review">
+           <span class="latest-label">최신 의견 · ${escapeRankingText(latestReview.profName)} (${'★'.repeat(latestReview.star)})</span>
+           <span class="latest-text">"${escapeRankingText(latestReview.comment)}"</span>
          </li>`
       : '';
 
-    mainListEl.innerHTML = buildRankingHTML(sorted.slice(0, 3)) + latestReviewHTML;
+    mainListEl.innerHTML = buildRankingCards(sorted.slice(0, 3)) + latestReviewHTML;
   }
 
-  // 교수랭킹 탭 실시간 랭킹 (TOP 3)
+  // 교수랭킹 탭 실시간 랭킹 (TOP 5)
   const profListEl = document.querySelector('#etcProfessorRankingList');
   if (profListEl) {
-    profListEl.innerHTML = buildRankingHTML(sorted.slice(0, 3));
+    profListEl.innerHTML = buildRankingHTML(sorted.slice(0, 5));
   }
 
   // 교수님 선택 드롭다운 (현재 학년에서 보이는 교수님만)
@@ -165,15 +184,16 @@ function renderProfessorRanking(deptName = activeProfDept) {
         const stars = '★'.repeat(rev.star) + '☆'.repeat(5 - rev.star);
         return `
           <li class="review-item">
-            <div class="review-top">
-              <strong>${escapeRankingText(rev.profName)} <span class="muted">· ${escapeRankingText(rev.subject)}</span></strong>
-              <span class="review-stars">${stars}</span>
-            </div>
+            <span class="review-stars">${stars}</span>
             <p class="review-text">${escapeRankingText(rev.comment)}</p>
+            <div class="review-top">
+              <strong>${escapeRankingText(rev.profName)}</strong>
+              <span class="muted">${escapeRankingText(rev.subject)}</span>
+            </div>
           </li>
         `;
       })
-      .join('');
+      .join('') || '<li class="list-empty">아직 등록된 의견이 없어요. 첫 평가를 남겨 보세요!</li>';
   }
 }
 
@@ -227,7 +247,7 @@ function initializeProfessorRanking() {
         if (starLabel) starLabel.textContent = '5.0점';
         starButtons.forEach((sBtn) => sBtn.classList.add('active'));
 
-        alert('⭐ 별점과 의견이 저장되었어요! 다른 사람들도 이 평가를 볼 수 있어요.');
+        alert('별점과 의견이 저장되었어요! 다른 사람들도 이 평가를 볼 수 있어요.');
       } catch (err) {
         alert(`저장하지 못했어요: ${err.message}\n서버(node server.js)가 실행 중인지 확인해 주세요.`);
       } finally {

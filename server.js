@@ -8,10 +8,14 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { DatabaseSync } = require('node:sqlite');
+const { getNotices } = require('./server/notices'); // 학교·학과 공지 자동 수집
+const { summarizeNotice, aiStatus } = require('./server/ai'); // 공지 AI 요약 (.env의 Claude API 키 사용)
+const { createClassStore } = require('./server/class'); // 반 공통 과제·반 공지 (반별 관리자 코드)
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // 같은 와이파이의 다른 사람도 접속 가능
 const ROOT = __dirname;
+const PUBLIC_DIR = path.join(ROOT, 'public'); // 브라우저에 보여줄 파일은 이 폴더 안에만 둡니다.
 const DB_FILE = path.join(ROOT, 'data', 'campus.db');
 const PROFESSOR_LIST_FILE = path.join(ROOT, 'data', 'professors.json');
 const START_PAGE = '/복사본.html';
@@ -75,6 +79,7 @@ function syncProfessorList() {
 }
 
 const DEPARTMENTS = new Set(syncProfessorList());
+const classStore = createClassStore(db, { departments: DEPARTMENTS, readBody, sendJSON });
 
 const selectProfessors = db.prepare('SELECT id, name, subject, star_total, votes FROM professors WHERE dept = ? ORDER BY rowid');
 const selectReviews = db.prepare(
@@ -159,10 +164,33 @@ function readBody(req) {
 const cleanText = (value, maxLength) => String(value ?? '').trim().slice(0, maxLength);
 
 // ---------- API ----------
+// GET  /api/notices?dept=학과  → 학교·학과 최신 공지 (홈페이지에서 30분마다 갱신)
+// GET  /api/notices/summary?url=원문주소&title=제목 → 공지 AI 요약 (한 번 요약하면 저장해서 재사용)
+// GET  /api/ai-status         → AI 요약 사용 가능 여부
+// /api/class...               → 반 공통 과제·반 공지 (server/class.js 참고)
 // GET  /api/professors        → 전체 학과 랭킹 데이터
 // POST /api/professors/rate   → { dept, profId, profName, subject, star, comment } 평가 1건 저장
 // 요청 본문 크기와 입력값을 확인한 뒤 JSON 응답으로 결과를 돌려줍니다.
 async function handleApi(req, res, pathname) {
+  if (pathname === '/api/class' || pathname.startsWith('/api/class/')) {
+    const handled = await classStore.handle(req, res, pathname);
+    if (handled !== false) return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/notices/summary') {
+    const params = new URL(req.url, 'http://localhost').searchParams;
+    return sendJSON(res, 200, await summarizeNotice(params.get('url') || '', params.get('title') || ''));
+  }
+
+  if (req.method === 'GET' && pathname === '/api/ai-status') {
+    return sendJSON(res, 200, aiStatus());
+  }
+
+  if (req.method === 'GET' && pathname === '/api/notices') {
+    const dept = new URL(req.url, 'http://localhost').searchParams.get('dept') || '';
+    return sendJSON(res, 200, await getNotices(dept));
+  }
+
   if (req.method === 'GET' && pathname === '/api/professors') {
     return sendJSON(res, 200, getAllStores());
   }
@@ -198,19 +226,17 @@ async function handleApi(req, res, pathname) {
 }
 
 // ---------- 정적 파일 ----------
-// 허용된 웹 파일만 제공하고 데이터·숨김 파일 및 서버 코드 접근은 차단합니다.
+// public 폴더의 파일만 제공하고, 폴더 밖(데이터·서버 코드)과 숨김 파일 접근은 차단합니다.
 function serveStatic(res, pathname) {
   if (pathname === '/') pathname = START_PAGE;
-  const filePath = path.normalize(path.join(ROOT, pathname));
-  const relative = path.relative(ROOT, filePath);
-  // 폴더 밖 접근·숨김 파일(.git 등)·데이터 폴더(DB 파일)·서버 코드 차단
+  const filePath = path.normalize(path.join(PUBLIC_DIR, pathname));
+  const relative = path.relative(PUBLIC_DIR, filePath);
+  // 폴더 밖 접근·숨김 파일 차단
   const parts = relative.split(path.sep);
   if (
     relative.startsWith('..') ||
     path.isAbsolute(relative) ||
-    parts.some((part) => part.startsWith('.')) ||
-    parts[0].toLowerCase() === 'data' ||
-    relative === 'server.js'
+    parts.some((part) => part.startsWith('.'))
   ) {
     res.writeHead(403);
     return res.end('Forbidden');

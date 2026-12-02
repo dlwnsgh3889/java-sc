@@ -14,21 +14,20 @@ function switchTab(target) {
   if (mainEl) {
     mainEl.classList.toggle('single', target !== 'main' && !isNoticeTab);
     mainEl.classList.toggle('notice-single-view', isNoticeTab);
+    mainEl.dataset.view = target; // 탭별 카드 배치(style.css)와 제목 영역(ui.js) 기준
   }
 
   const schoolHeading = document.querySelector('#schoolNoticeHeading');
-  if (schoolHeading) schoolHeading.textContent = isNoticeTab ? '📢 학교 공지' : '📢 학교 공지 요약';
+  if (schoolHeading) schoolHeading.textContent = isNoticeTab ? '학교 공지' : '학교 공지 요약';
 
   const deptHeading = document.querySelector('#deptNoticeHeading');
-  if (deptHeading) deptHeading.textContent = isNoticeTab ? '📌 학과 공지사항' : '📌 학과 공지 요약';
+  if (deptHeading) deptHeading.textContent = isNoticeTab ? '학과 공지사항' : '학과 공지 요약';
 
   document.querySelectorAll('#noticeMoreBtn, #deptNoticeMoreBtn').forEach((btn) => {
     btn.style.display = isNoticeTab ? 'inline-flex' : 'none';
   });
 
-  document.querySelectorAll('#schoolNoticeHeading, #deptNoticeHeading, .notice-row-link').forEach((link) => {
-    link.style.pointerEvents = isNoticeTab ? 'auto' : 'none';
-  });
+  // 공지 링크는 메인 요약 카드에서도 바로 열 수 있게 항상 활성화합니다.
 
   cards.forEach((card) => {
     const tabs = (card.dataset.tab || '').split(' ');
@@ -90,8 +89,28 @@ function initializeUserSetup() {
   gradeSelect?.addEventListener('change', syncClassOptions);
   syncGradeOptions();
   syncClassOptions();
-  localStorage.removeItem('campusUserProfile');
-  sessionStorage.removeItem('campusUserProfile');
+
+  // 한 번 고른 소속은 브라우저에 저장해서, 맛집 지도 등 다른 페이지에 갔다 와도 다시 묻지 않습니다.
+  const PROFILE_KEY = 'campusUserProfile';
+  function loadSavedProfile() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROFILE_KEY));
+      if (!saved || !saved.dept || !saved.grade || !saved.className) return null;
+      // 학과 목록에 있는 값인지 확인 (옛 데이터·잘못된 값 방지)
+      const deptOk = Array.from(deptSelect?.options || []).some((opt) => opt.value === saved.dept);
+      return deptOk ? saved : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function saveProfile(profile) {
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    } catch (e) {
+      console.warn('소속 저장 실패:', e);
+    }
+  }
+  const savedProfile = loadSavedProfile();
 
   const gradeLabel = (grade) => (grade === '심화' ? '심화과정' : `${grade}학년`);
 
@@ -119,10 +138,15 @@ function initializeUserSetup() {
     }
   }
 
-  if (overlay) {
+  if (savedProfile) {
+    // 저장된 소속이 있으면 첫 화면 선택 창 없이 바로 대시보드 표시
+    overlay?.classList.add('hidden');
+    overlay?.classList.remove('fullscreen');
+    applyUserProfile(savedProfile);
+  } else if (overlay) {
     overlay.classList.add('fullscreen');
     overlay.classList.remove('hidden');
-    if (setupTitle) setupTitle.textContent = '🎓 캠퍼스 라이프 어시스턴트';
+    if (setupTitle) setupTitle.textContent = '캠퍼스 라이프 어시스턴트';
     if (setupDesc) setupDesc.textContent = '시작하기 전에 학과, 학년, 반을 선택해 주세요.';
     if (submitBtn) submitBtn.textContent = '대시보드 시작하기';
   }
@@ -136,7 +160,7 @@ function initializeUserSetup() {
       document.getElementById('selectClass').value = currentProfile.className;
       overlay.classList.remove('fullscreen');
       overlay.classList.remove('hidden');
-      if (setupTitle) setupTitle.textContent = '⚙️ 소속 변경';
+      if (setupTitle) setupTitle.textContent = '소속 변경';
       if (setupDesc) setupDesc.textContent = '변경할 학과, 학년, 반을 선택해 주세요.';
       if (submitBtn) submitBtn.textContent = '변경 내용 저장';
     });
@@ -164,6 +188,7 @@ function initializeUserSetup() {
       };
       overlay.classList.add('hidden');
       overlay.classList.remove('fullscreen');
+      saveProfile(profile);
       applyUserProfile(profile);
     });
   }

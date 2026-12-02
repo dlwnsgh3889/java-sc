@@ -1,0 +1,11 @@
+# 카카오맵 키가 들어 있는 파일은 GitHub에 올리지 않음
+kakao-config.js
+
+# Claude API 키가 들어 있는 파일
+.env
+
+# AI 요약 저장본 (서버가 자동으로 만듦)
+data/notice-summaries.json
+
+# 반 관리자 코드
+data/admin-codes.json
