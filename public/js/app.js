@@ -19,15 +19,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 2. 진주 실시간 날씨 (Open-Meteo -> wttr.in -> 예비 엔진)
-  // 기본 API가 실패해도 대체 API와 예비 표시를 순서대로 시도합니다.
+  // 2. 진주 날씨 표시
+  // Open-Meteo를 먼저 요청하고, 실패하면 wttr.in을 사용합니다.
+  // 두 외부 API가 모두 실패하면 아래의 계절·시간대 기반 예비값을 표시합니다.
   async function updateJinjuWeather() {
     const iconEl = document.querySelector('.weather-pill .w-ico');
     const tempEl = document.querySelector('.weather-pill .w-temp');
     const descEl = document.querySelector('.weather-pill .w-desc');
     if (!iconEl || !tempEl || !descEl) return;
 
-    // 날씨 코드에 맞춰 아이콘·상태·우산 안내를 함께 갱신합니다.
+    // API의 날씨 코드를 화면용 아이콘·상태 문구·우산 안내로 변환합니다.
     const renderWeatherUI = (temp, code, isDay) => {
       let icon = isDay ? '☀️' : '🌙';
       let status = '맑음';
@@ -85,9 +86,11 @@ document.addEventListener('DOMContentLoaded', () => {
       descEl.textContent = `${umbrella} · 상세보기 ↗`;
     };
 
-    // [1순위] Open-Meteo API 직접 호출
+    // [1순위] Open-Meteo API
+    // 진주 좌표와 서울 시간대를 전달하고, 현재 기온·날씨 코드·낮/밤 정보를 요청합니다.
     try {
       const controller = new AbortController();
+      // 응답이 지연되어 화면 갱신이 오래 걸리지 않도록 4초 후 요청을 중단합니다.
       const timeoutId = setTimeout(() => controller.abort(), 4000);
 
       const url1 =
@@ -95,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res1 = await fetch(url1, { signal: controller.signal });
       clearTimeout(timeoutId);
 
+      // HTTP 오류나 예상한 현재 날씨 데이터가 없는 경우 다음 API를 시도합니다.
       if (!res1.ok) throw new Error('Open-Meteo 응답 오류');
       const data1 = await res1.json();
       const current = data1.current;
@@ -111,9 +115,11 @@ document.addEventListener('DOMContentLoaded', () => {
       console.warn('1순위 날씨 API 실패:', e1.message);
     }
 
-    // [2순위] wttr.in API 직접 호출
+    // [2순위] wttr.in API
+    // 첫 번째 API를 사용할 수 없을 때 진주 날씨를 다른 서비스에서 다시 요청합니다.
     try {
       const controller2 = new AbortController();
+      // 대체 API에도 동일하게 최대 대기 시간을 둡니다.
       const timeoutId2 = setTimeout(() => controller2.abort(), 4000);
 
       const res2 = await fetch('https://wttr.in/Jinju?format=j1', {
@@ -128,6 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const temp = Math.round(Number(cur.temp_C));
       const wCode = Number(cur.weatherCode);
 
+      // wttr.in의 날씨 코드를 화면 표시 함수가 사용하는 코드 체계로 간단히 대응시킵니다.
       let mappedCode = 0;
       if ([116, 119, 122].includes(wCode)) {
         mappedCode = 2;
@@ -139,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mappedCode = 71;
       }
 
+      // wttr.in 응답에는 낮/밤 값이 없으므로 현재 시간으로 판단합니다.
       const hour = new Date().getHours();
       const isDay = hour >= 6 && hour < 18;
 
@@ -148,7 +156,8 @@ document.addEventListener('DOMContentLoaded', () => {
       console.warn('2순위 날씨 API 실패:', e2.message);
     }
 
-    // [3순위] 외부 API 차단 시 시간대별 자체 예비 엔진
+    // [3순위] 예비 표시 (실시간 관측값이 아님)
+    // 두 외부 API가 모두 실패한 경우에도 카드가 비지 않도록 월별 기온 범위와 시간으로 값을 추정합니다.
     const now = new Date();
     const month = now.getMonth() + 1;
     const hour = now.getHours();
@@ -193,13 +202,14 @@ document.addEventListener('DOMContentLoaded', () => {
     descEl.textContent = `${subText} · 상세보기 ↗`;
   }
 
-  // 3. 대한민국 주요 이슈 뉴스
-  // Google 뉴스 RSS를 JSON 변환 서비스로 읽고, 실패하면 준비된 목록을 표시합니다.
+  // 3. 대한민국 주요 뉴스 표시
+  // Google 뉴스 RSS를 RSS-to-JSON 서비스로 변환해 브라우저에서 읽습니다.
+  // 요청이 실패하면 아래의 예비 뉴스 문구를 사용합니다. 예비 목록은 실시간 뉴스가 아닙니다.
   async function loadKoreaHotNews() {
     const listEl = document.querySelector('#koreaNewsList');
     if (!listEl) return;
 
-    // API 결과와 예비 뉴스 목록을 같은 카드 형식으로 표시합니다.
+    // 실시간 뉴스와 예비 목록을 동일한 카드 형태로 화면에 출력합니다.
     const renderKoreanNews = (newsArray) => {
       listEl.innerHTML = newsArray
         .map(
@@ -218,8 +228,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const controller = new AbortController();
+      // 뉴스 응답이 늦으면 기다리지 않고 예비 목록으로 전환합니다.
       const timeoutId = setTimeout(() => controller.abort(), 3500);
 
+      // Google 뉴스 RSS 주소를 URL 매개변수에 넣을 수 있도록 인코딩합니다.
       const googleKrRss = encodeURIComponent(
         'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko'
       );
@@ -229,6 +241,7 @@ document.addEventListener('DOMContentLoaded', () => {
       );
       clearTimeout(timeoutId);
 
+      // HTTP 응답과 변환 서비스 자체의 처리 상태를 모두 확인합니다.
       if (!response.ok) throw new Error('뉴스 API 차단됨');
       const data = await response.json();
 
@@ -236,6 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('뉴스 항목 없음');
       }
 
+      // 최신 응답 중 3건만 사용하고 제목·언론사·기사 링크를 화면 형식으로 정리합니다.
       const liveKoreanNews = data.items.slice(0, 3).map((item) => {
         const fullTitle = item.title || '';
         const link = item.link || 'https://naver.com';
@@ -247,7 +261,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       renderKoreanNews(liveKoreanNews);
     } catch (e) {
-      // 외부 RSS 요청이 실패하면 날짜에 따라 준비된 뉴스 세 건을 노출합니다.
+      // API 실패 시 준비된 문구 중 날짜를 기준으로 3건을 골라 표시합니다.
+      // 날짜에 따라 항목이 바뀌지만 실제 최신 기사 목록을 의미하지는 않습니다.
       const newsPool = [
         {
           title: '정부, 차세대 AI·반도체 인재 양성 및 대학 산학협력 지원 확대',
@@ -309,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // API 실행
+  // 대시보드가 준비되면 날씨와 뉴스를 각각 요청해 화면을 갱신합니다.
   updateJinjuWeather();
   loadKoreaHotNews();
 });
