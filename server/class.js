@@ -31,11 +31,24 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
     CREATE INDEX IF NOT EXISTS idx_class_notices ON class_notices (class_key, id DESC);
   `);
 
+  // 기존 DB의 과제 행에도 빈 상세 필드를 부여합니다.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const columns = db.prepare('PRAGMA table_info(class_assignments)').all();
+    for (const field of ['subject', 'description']) {
+      if (!columns.some(column => column.name === field)) db.exec("ALTER TABLE class_assignments ADD COLUMN " + field + " TEXT NOT NULL DEFAULT ''");
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+
   const q = {
-    listAssignments: db.prepare('SELECT id, title, due_date AS dueDate, created_at AS createdAt FROM class_assignments WHERE class_key = ? AND due_date >= ? ORDER BY due_date, id'),
+    listAssignments: db.prepare('SELECT id, title, subject, description, due_date AS dueDate, created_at AS createdAt FROM class_assignments WHERE class_key = ? AND due_date >= ? ORDER BY due_date, id'),
     getAssignment: db.prepare('SELECT id, class_key AS classKey FROM class_assignments WHERE id = ?'),
-    addAssignment: db.prepare('INSERT INTO class_assignments (class_key, title, due_date) VALUES (?, ?, ?)'),
-    updateAssignment: db.prepare("UPDATE class_assignments SET title = ?, due_date = ?, updated_at = datetime('now', 'localtime') WHERE id = ?"),
+    addAssignment: db.prepare('INSERT INTO class_assignments (class_key, title, due_date, subject, description) VALUES (?, ?, ?, ?, ?)'),
+    updateAssignment: db.prepare("UPDATE class_assignments SET title = ?, due_date = ?, subject = COALESCE(?, subject), description = COALESCE(?, description), updated_at = datetime('now', 'localtime') WHERE id = ?"),
     deleteAssignment: db.prepare('DELETE FROM class_assignments WHERE id = ?'),
     purgeOld: db.prepare('DELETE FROM class_assignments WHERE due_date < ?'),
     listNotices: db.prepare('SELECT id, text, created_at AS createdAt FROM class_notices WHERE class_key = ? ORDER BY id DESC LIMIT 5'),
@@ -148,7 +161,7 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
       const dueDate = String(body.dueDate || '');
       if (!title) return sendJSON(res, 400, { error: '과제 이름을 입력해 주세요.' });
       if (!validDate(dueDate) || dueDate < todayKST()) return sendJSON(res, 400, { error: '마감일은 오늘 이후 날짜여야 해요.' });
-      q.addAssignment.run(classKey, title, dueDate);
+      q.addAssignment.run(classKey, title, dueDate, cleanText(body.subject, 80), String(body.description ?? '').trim().slice(0, 1500));
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -167,7 +180,7 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
       const dueDate = String(body.dueDate || '');
       if (!title) return sendJSON(res, 400, { error: '과제 이름을 입력해 주세요.' });
       if (!validDate(dueDate) || dueDate < todayKST()) return sendJSON(res, 400, { error: '마감일은 오늘 이후 날짜여야 해요.' });
-      q.updateAssignment.run(title, dueDate, row.id);
+      q.updateAssignment.run(title, dueDate, body.subject == null ? null : cleanText(body.subject, 80), body.description == null ? null : String(body.description).trim().slice(0, 1500), row.id);
       return sendJSON(res, 200, { ok: true });
     }
 

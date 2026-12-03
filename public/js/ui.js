@@ -76,3 +76,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+function openRecordDetail(title, content) {
+  const dialog = document.getElementById("recordDetail");
+  document.getElementById("recordTitle").textContent = title;
+  document.getElementById("recordBody").innerHTML = content;
+  dialog.showModal();
+  return dialog;
+}

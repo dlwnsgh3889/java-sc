@@ -114,7 +114,7 @@ function renderProfessorRanking(deptName = activeProfDept) {
             <div class="prof-rank-left">
               <span class="rank-medal ${medalClass}">${String(rank).padStart(2, '0')}</span>
               <div class="prof-info">
-                <span class="prof-name">${escapeRankingText(item.name)}</span>
+                <button type="button" class="prof-name detail-link" data-prof-detail="${escapeRankingText(item.id)}">${escapeRankingText(item.name)}</button>
                 <span class="prof-subject">${escapeRankingText(item.subject)}</span>
               </div>
             </div>
@@ -133,7 +133,7 @@ function renderProfessorRanking(deptName = activeProfDept) {
           <li class="rank-card rank-${rank}">
             <span class="rank-no">${String(rank).padStart(2, '0')}</span>
             <div class="prof-info">
-              <span class="prof-name">${escapeRankingText(item.name)}</span>
+              <button type="button" class="prof-name detail-link" data-prof-detail="${escapeRankingText(item.id)}">${escapeRankingText(item.name)}</button>
               <span class="prof-subject">${escapeRankingText(item.subject)}</span>
             </div>
             <span class="prof-score">${scoreText(item)}</span>
@@ -199,6 +199,7 @@ function renderProfessorRanking(deptName = activeProfDept) {
 
 // 4. 별점 선택 및 의견 제출 이벤트 초기화
 function initializeProfessorRanking() {
+  document.addEventListener("click", showProfessorDetail);
   const starButtons = document.querySelectorAll('#starPicker .star-btn');
   const starInput = document.getElementById('ratingStarValue');
   const starLabel = document.getElementById('starScoreLabel');
@@ -286,3 +287,19 @@ window.CampusFeatures.initializeProfessorRanking = initializeProfessorRanking;
 window.CampusFeatures.renderProfessorRanking = renderProfessorRanking;
 window.CampusFeatures.initializeFaq = initializeFaq;
 window.CampusFeatures.initializeFeedback = initializeFeedback;
+
+function showProfessorDetail(event) {
+  const button = event.target.closest('[data-prof-detail]');
+  if (!button) return;
+  const prof = visibleProfessors.find(p => p.id === button.dataset.profDetail);
+  if (!prof) return;
+  const summary = prof.votes ? '평균 ' + prof.rating.toFixed(1) + ' / 5점 · 평가 ' + prof.votes + '건' : '아직 등록된 평가가 없습니다.';
+  const dialog = openRecordDetail(prof.name, '<p>' + escapeRankingText(prof.subject) + '</p><p>' + summary + '</p><h3>최근 평가</h3><div class="detail-reviews">불러오는 중…</div>');
+  const region = dialog.querySelector('.detail-reviews');
+  const params = new URLSearchParams({dept:activeProfDept, id:prof.id});
+  fetch('/api/professors/reviews?' + params, {cache:'no-store'})
+    .then(response => { if (!response.ok) throw Error(); return response.json(); })
+    .then(reviews => {
+      region.innerHTML = reviews.length ? '<ul>' + reviews.map(r => '<li><strong>' + escapeRankingText(r.star) + ' / 5점</strong> · ' + escapeRankingText(r.createdAt) + '<p>' + escapeRankingText(r.comment) + '</p></li>').join('') + '</ul>' : '등록된 후기가 없습니다.';
+    }).catch(() => { region.textContent = '평가를 불러오지 못했습니다.'; });
+}

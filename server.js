@@ -114,6 +114,7 @@ function getAllStores() {
   return result;
 }
 
+const professorReviews = db.prepare('SELECT subject, star, comment, created_at AS createdAt FROM reviews WHERE dept = ? AND prof_id = ? ORDER BY id DESC LIMIT 100');
 const findProfessor = db.prepare('SELECT id, name, subject FROM professors WHERE dept = ? AND id = ?');
 const insertProfessor = db.prepare('INSERT INTO professors (dept, id, name, subject) VALUES (?, ?, ?, ?)');
 const addVote = db.prepare('UPDATE professors SET star_total = star_total + ?, votes = votes + 1 WHERE dept = ? AND id = ?');
@@ -189,6 +190,11 @@ async function handleApi(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/api/notices') {
     const dept = new URL(req.url, 'http://localhost').searchParams.get('dept') || '';
     return sendJSON(res, 200, await getNotices(dept));
+  }
+
+  if (req.method === 'GET' && pathname === '/api/professors/reviews') {
+    const params = new URL(req.url, 'http://localhost').searchParams;
+    return sendJSON(res, 200, professorReviews.all(params.get('dept') || '', params.get('id') || ''));
   }
 
   if (req.method === 'GET' && pathname === '/api/professors') {

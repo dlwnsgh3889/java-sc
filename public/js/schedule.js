@@ -445,7 +445,7 @@ function renderAssignments(className) {
           return `
             <li class="assign-item">
               <span class="badge dday${urgentClass}">${badge.text}</span>
-              <span class="assign-title">${title}${scope}</span>
+              <button class="assign-title detail-link" type="button" ${ref}>${title}${scope}</button>
             </li>`;
         }
 
@@ -457,7 +457,7 @@ function renderAssignments(className) {
               <span class="check-box">${a.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4FF3A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>' : ''}</span>
             </button>
             <span class="assign-body">
-              <span class="assign-title">${title}${scope}</span>
+              <button class="assign-title detail-link" type="button" ${ref}>${title}${scope}</button>
               <span class="assign-due">${formatDueDate(a.dueDate)} 마감</span>
             </span>
             <span class="badge dday${urgentClass}">${a.done ? '완료' : badge.text}</span>
@@ -574,6 +574,8 @@ function initializeAssignmentControls() {
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const subject = form.querySelector('#newAssignSubject').value.trim();
+    const description = form.querySelector('#newAssignDescription').value.trim();
     const title = titleInput.value.trim();
     const dueDate = dateInput.value;
     if (!title || !dueDate) return;
@@ -583,22 +585,22 @@ function initializeAssignmentControls() {
     }
     if (assignScope === 'class' && isClassAdmin()) {
       try {
-        await classApi('POST', '/api/class/assignments', { dept: currentDept, grade: currentGrade, class: currentClass, title, dueDate });
+        await classApi('POST', '/api/class/assignments', { dept: currentDept, grade: currentGrade, class: currentClass, title, dueDate, subject, description });
       } catch (err) {
         alert(err.message);
         if (err.status === 403) logoutAdmin();
         return;
       }
-      titleInput.value = '';
+      form.reset();
       dateInput.value = getFutureDateString(3);
       loadSharedClassData();
       return;
     }
     assignmentsStore[currentClass] = assignmentsStore[currentClass] || [];
-    assignmentsStore[currentClass].push({ title, dueDate });
+    assignmentsStore[currentClass].push({ title, dueDate, subject, description });
     assignmentsStore[currentClass].sort((a, b) => getDiffDays(a.dueDate) - getDiffDays(b.dueDate));
     saveAssignmentsStore(assignmentsStore);
-    titleInput.value = '';
+    form.reset();
     dateInput.min = getFutureDateString(0);
     dateInput.value = getFutureDateString(3);
     renderClass(currentClass);
@@ -612,8 +614,14 @@ function initializeAssignmentControls() {
   });
 
   listEl?.addEventListener('click', async (e) => {
-    const btn = e.target.closest('.assign-check, .assign-edit-btn, .assign-del-btn');
+    const btn = e.target.closest('.detail-link, .assign-check, .assign-edit-btn, .assign-del-btn');
     if (!btn) return;
+    if (btn.classList.contains('detail-link')) {
+      const shared = btn.dataset.kind === 'class';
+      const item = shared ? sharedState.assignments.find(a => a.id === Number(btn.dataset.id)) : assignmentsStore[currentClass]?.[Number(btn.dataset.idx)];
+      if (item) showAssignmentDetail(item, shared ? sharedDone[item.id] : item.done);
+      return;
+    }
     const isCheck = btn.classList.contains('assign-check');
     const isEdit = btn.classList.contains('assign-edit-btn');
 
@@ -1094,3 +1102,8 @@ window.CampusFeatures.initializeClassSchedule = initializeClassSchedule;
 window.CampusFeatures.setScheduleProfile = setScheduleProfile;
 window.CampusFeatures.getGradeProfessors = getGradeProfessors;
 window.CampusFeatures.getScheduleProfile = () => ({ dept: currentDept, grade: currentGrade, className: currentClass });
+
+function showAssignmentDetail(item, done) {
+  const fields = [['과목명', item.subject || '미등록'], ['마감일', item.dueDate], ['과제 내용', item.description || '미등록'], ['제출 상태 (내가 표시)', done ? '제출 완료로 표시' : '제출 완료 표시 없음']];
+  openRecordDetail(item.title, '<dl>' + fields.map(([label, value]) => '<dt>' + label + '</dt><dd>' + escapeHTML(value) + '</dd>').join('') + '</dl>');
+}

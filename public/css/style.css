@@ -2180,3 +2180,16 @@ body.sheet-open { overflow: hidden; }
 
     .map-layout { grid-template-columns: 1fr; }
 }
+
+/* 교수 평가와 과제 상세 창 */
+#recordDetail { box-sizing:border-box; width:min(90vw, 32rem); max-height:80vh; overflow:auto; border:0; border-radius:16px; padding:24px; color:#182027; background:white; box-shadow:0 16px 64px #0003; overflow-wrap:anywhere; }
+#recordDetail::backdrop { background:#10182085; }
+#recordDetail form { float:right; margin:0 0 8px 12px; }
+#recordDetail h2 { margin:0 0 16px; }
+#recordBody { clear:both; }
+#recordBody p { white-space:pre-wrap; }
+#recordBody dt { font-weight:700; margin-top:14px; }
+#recordBody dd { margin:4px 0; white-space:pre-wrap; }
+#recordBody li { margin:12px 0; }
+button.detail-link { padding:2px 0; border:0; border-radius:0; background:transparent; color:inherit; font-family:inherit; text-align:left; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+#newAssignDescription { font:inherit; resize:vertical; }

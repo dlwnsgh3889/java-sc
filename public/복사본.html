@@ -230,6 +230,8 @@
       </div>
       <form id="assignmentEditorBox">
         <label class="field"><span>과제 이름</span><input type="text" id="newAssignTitle" placeholder="예: 데이터베이스 과제" required /></label>
+        <label class="field"><span>과목명 (선택)</span><input id="newAssignSubject" maxlength="80" /></label>
+        <label class="field"><span>과제 내용 (선택)</span><textarea id="newAssignDescription" rows="3" maxlength="1500"></textarea></label>
         <label class="field"><span>마감일</span><input type="date" id="newAssignDate" required title="마감 날짜 선택" /></label>
         <button type="submit" class="primary">추가하기</button>
         <p class="muted form-note">마감 날짜가 지나면 다음 날 자동으로 목록에서 삭제돼요.</p>
@@ -404,6 +406,7 @@
   </div>
 
   <!-- 데이터와 기능 모듈을 먼저 로드한 뒤 공통 앱 초기화와 탭 동작을 연결합니다. -->
+  <dialog id="recordDetail" aria-labelledby="recordTitle"><form method="dialog"><button type="submit" autofocus>닫기</button></form><h2 id="recordTitle"></h2><div id="recordBody"></div></dialog>
   <script src="js/data.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/feedback.js"></script>
