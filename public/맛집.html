@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#EEEDE9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="캠퍼스" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/favicon.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+  <title>연암공대 주변 맛집 지도 - 캠퍼스 라이프 어시스턴트</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="food-page">
+  <!-- 맛집 지도 전용 페이지
+       - 카카오맵 키가 있으면: 카카오맵에서 연암공과대학교를 찾고 주변 음식점·카페를 실시간 검색해 핀으로 표시 (food-map.js)
+       - 키가 없거나 지도를 못 불러오면: 기존 손그림 약도 + 학생 추천 가게 목록 (data.js) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="복사본.html" class="brand brand-link">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4FF3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5-9-5z"></path><path d="M7 11.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5"></path></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">캠퍼스</span>
+          <span class="subtitle">연암공대 주변 맛집 지도</span>
+        </span>
+      </a>
+      <a href="복사본.html" class="button outline">← 대시보드로 돌아가기</a>
+    </div>
+  </header>
+
+  <section class="page-head">
+    <div>
+      <p id="mapStatus" class="kicker">연암공과대학교 주변</p>
+      <h1 class="page-title">주변 맛집 지도</h1>
+    </div>
+    <button type="button" id="randomBtn" class="lime random-btn">오늘 뭐 먹지?</button>
+  </section>
+
+  <main class="food-main">
+    <!-- 분류 필터 · 검색 · 반경 -->
+    <section class="card food-toolbar">
+      <div class="filter-group seg" id="filterGroup" role="group" aria-label="분류">
+        <button type="button" class="filter-btn active" data-cat="all">전체</button>
+        <button type="button" class="filter-btn" data-cat="한식">한식·고기</button>
+        <button type="button" class="filter-btn" data-cat="혼밥">분식·간편식</button>
+        <button type="button" class="filter-btn" data-cat="양식">양식·일식·중식</button>
+        <button type="button" class="filter-btn" data-cat="카페">카페·베이커리</button>
+      </div>
+      <div id="centerMode" class="seg center-mode" role="group" aria-label="검색 기준">
+        <button type="button" class="active" data-mode="campus" aria-pressed="true">학교 주변</button>
+        <button type="button" data-mode="me" aria-pressed="false">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+          내 위치 (실시간)
+        </button>
+      </div>
+      <div class="search-actions">
+        <label class="search-box">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span class="sr-only">가게 검색</span>
+          <input type="search" id="searchInput" placeholder="가게·메뉴 검색 (Enter: 카카오 검색)" />
+        </label>
+        <label class="radius-box">
+          <span class="sr-only">검색 반경</span>
+          <select id="radiusSelect">
+            <option value="500">반경 500m</option>
+            <option value="1000" selected>반경 1km</option>
+            <option value="2000">반경 2km</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 지도 -->
+    <section class="card map-card">
+      <div class="card-head">
+        <h2>연암공과대학교 주변 지도</h2>
+        <button type="button" id="recenterBtn" class="text-link">학교로 돌아가기</button>
+      </div>
+      <p id="mapNotice" class="map-notice" hidden></p>
+      <div id="kakaoMapWrap" class="kakao-map-wrap">
+        <div id="kakaoMap" class="kakao-map" role="application" aria-label="연암공과대학교 주변 음식점 지도"></div>
+        <button type="button" id="researchBtn" class="primary research-btn" hidden>이 지역에서 다시 검색</button>
+        <ul class="map-legend" aria-label="핀 색 안내">
+          <li><span class="cat-dot cat-한식"></span>한식·고기</li>
+          <li><span class="cat-dot cat-혼밥"></span>분식·간편식</li>
+          <li><span class="cat-dot cat-양식"></span>양식·일식·중식</li>
+          <li><span class="cat-dot cat-카페"></span>카페</li>
+          <li><span class="cat-dot cat-기타"></span>기타</li>
+          <li><span class="me-dot"></span>내 위치</li>
+        </ul>
+      </div>
+      <!-- 카카오맵을 쓸 수 없을 때 보여주는 기존 손그림 약도 -->
+      <div id="fallbackMapWrap" class="custom-map-wrap" hidden>
+        <svg id="campusMap" viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="연암공과대학교와 주변 가게를 표시한 직접 제작 약도">
+            <rect width="680" height="430" fill="#f4f3ed" />
+            <path d="M0 0H680V48Q570 70 470 40T260 50T0 38Z" fill="#d8eaf0" />
+            <path d="M0 350Q130 327 228 352T432 346T680 355V430H0Z" fill="#e2eee0" />
+
+            <g fill="#e8e3d6" stroke="#d4cebf" stroke-width="1">
+              <rect x="430" y="76" width="74" height="48" rx="6" />
+              <rect x="514" y="72" width="70" height="52" rx="6" />
+              <rect x="592" y="76" width="72" height="48" rx="6" />
+              <rect x="438" y="190" width="68" height="47" rx="6" />
+              <rect x="516" y="188" width="72" height="50" rx="6" />
+              <rect x="596" y="188" width="68" height="50" rx="6" />
+              <rect x="430" y="264" width="76" height="52" rx="6" />
+              <rect x="516" y="264" width="72" height="52" rx="6" />
+              <rect x="598" y="264" width="66" height="52" rx="6" />
+            </g>
+            <g fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M224 159L680 159" />
+              <path d="M385 52L395 430" />
+              <path d="M505 52L515 430" />
+              <path d="M596 52L603 430" />
+              <path d="M275 244L680 244" />
+              <path d="M310 328L680 328" />
+            </g>
+            <g fill="none" stroke="#d5d1c8" stroke-width="1.5" stroke-dasharray="7 7">
+              <path d="M224 159L680 159" />
+              <path d="M385 52L395 430" />
+              <path d="M505 52L515 430" />
+              <path d="M596 52L603 430" />
+              <path d="M275 244L680 244" />
+              <path d="M310 328L680 328" />
+            </g>
+
+            <rect x="24" y="68" width="220" height="214" rx="18" fill="#dceaf5" stroke="#b9d1e4" stroke-width="2" />
+            <rect x="52" y="92" width="86" height="52" rx="8" fill="#c6d9e8" />
+            <rect x="148" y="92" width="70" height="52" rx="8" fill="#c6d9e8" />
+            <rect x="48" y="160" width="170" height="91" rx="8" fill="#c6d9e8" />
+            <rect x="72" y="298" width="34" height="25" rx="4" fill="#bad5ae" />
+            <rect x="122" y="298" width="34" height="25" rx="4" fill="#bad5ae" />
+            <text x="134" y="188" text-anchor="middle" font-size="17" font-weight="800" fill="#244b6b">연암공과대학교</text>
+            <text x="134" y="211" text-anchor="middle" font-size="11" font-weight="600" fill="#52738d">가좌캠퍼스</text>
+            <text x="136" y="273" text-anchor="middle" font-size="10" font-weight="700" fill="#52738d">정문 · 주차장</text>
+            <text x="401" y="150" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">가호로</text>
+            <text x="529" y="235" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">동부로</text>
+            <text x="344" y="250" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">개양오거리 방면</text>
+            <text x="564" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="#52738d">가좌동</text>
+            <text x="91" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#59845e">가좌천 공원</text>
+            <g id="mapPinsLayer"></g>
+          </svg>
+      </div>
+    </section>
+
+    <!-- 선택한 가게 + 목록 -->
+    <section class="card list-card">
+      <div class="detail-box" id="detailBox"></div>
+      <div class="card-head">
+        <h2>주변 가게 목록</h2>
+        <span id="countBadge" class="mono-note">총 0곳</span>
+      </div>
+      <ul class="food-list" id="foodList"></ul>
+    </section>
+
+    <!-- 카카오맵 키 설정: 지도를 못 불러올 때(키 없음·잘못된 키)만 나타나요. 키는 이 브라우저에만 저장돼요 -->
+    <details id="kakaoKeyPanel" class="card key-panel" hidden>
+      <summary>
+        <span>카카오맵 키 설정</span>
+        <span id="kakaoKeyState" class="mono-note"></span>
+      </summary>
+      <div class="key-body">
+        <p class="muted">카카오디벨로퍼스 [앱 키]의 <strong>JavaScript 키</strong>를 붙여 넣으세요. 이 브라우저에만 저장돼서 프로젝트 파일이나 GitHub에는 올라가지 않아요.</p>
+        <div class="key-row">
+          <label class="field key-field"><span>JavaScript 키</span><input type="password" id="kakaoKeyInput" autocomplete="off" spellcheck="false" placeholder="영문·숫자 32자리" /></label>
+          <button type="button" id="kakaoKeySave" class="primary">저장하고 지도 켜기</button>
+          <button type="button" id="kakaoKeyClear" class="outline" hidden>저장한 키 지우기</button>
+        </div>
+        <ol class="key-steps">
+          <li>developers.kakao.com → [앱 생성] → [앱] › [플랫폼 키]에서 JavaScript 키 복사</li>
+          <li>[앱] › [제품 설정] › [카카오맵] › 사용 설정 <strong>ON</strong></li>
+          <li>[앱] › [플랫폼 키] › [JavaScript 키] › [JavaScript SDK 도메인]에 <code>http://localhost:3000</code> 등록 (터널 주소로 공유하면 그 주소도)</li>
+        </ol>
+      </div>
+    </details>
+  </main>
+
+  <!-- food-map.js가 data.js보다 먼저 와야 손그림 약도 자동 실행을 조절할 수 있어요. -->
+  <script src="js/kakao-config.js"></script>
+  <script src="js/food-map.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

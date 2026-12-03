@@ -1,0 +1,17 @@
+{
+  "name": "캠퍼스 라이프 어시스턴트",
+  "short_name": "캠퍼스",
+  "description": "연암공대 시간표·과제·학식·공지·교수님 랭킹·주변 맛집을 한 곳에서",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEEDE9",
+  "theme_color": "#EEEDE9",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
