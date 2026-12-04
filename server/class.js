@@ -30,12 +30,15 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
     );
     CREATE INDEX IF NOT EXISTS idx_class_notices ON class_notices (class_key, id DESC);
   `);
+  // 예전 DB에는 '과제 설명' 칸이 없으므로 없을 때만 추가
+  const columns = db.prepare('PRAGMA table_info(class_assignments)').all().map((c) => c.name);
+  if (!columns.includes('detail')) db.exec("ALTER TABLE class_assignments ADD COLUMN detail TEXT NOT NULL DEFAULT ''");
 
   const q = {
-    listAssignments: db.prepare('SELECT id, title, due_date AS dueDate, created_at AS createdAt FROM class_assignments WHERE class_key = ? AND due_date >= ? ORDER BY due_date, id'),
+    listAssignments: db.prepare('SELECT id, title, detail, due_date AS dueDate, created_at AS createdAt, updated_at AS updatedAt FROM class_assignments WHERE class_key = ? AND due_date >= ? ORDER BY due_date, id'),
     getAssignment: db.prepare('SELECT id, class_key AS classKey FROM class_assignments WHERE id = ?'),
-    addAssignment: db.prepare('INSERT INTO class_assignments (class_key, title, due_date) VALUES (?, ?, ?)'),
-    updateAssignment: db.prepare("UPDATE class_assignments SET title = ?, due_date = ?, updated_at = datetime('now', 'localtime') WHERE id = ?"),
+    addAssignment: db.prepare('INSERT INTO class_assignments (class_key, title, due_date, detail) VALUES (?, ?, ?, ?)'),
+    updateAssignment: db.prepare("UPDATE class_assignments SET title = ?, due_date = ?, detail = ?, updated_at = datetime('now', 'localtime') WHERE id = ?"),
     deleteAssignment: db.prepare('DELETE FROM class_assignments WHERE id = ?'),
     purgeOld: db.prepare('DELETE FROM class_assignments WHERE due_date < ?'),
     listNotices: db.prepare('SELECT id, text, created_at AS createdAt FROM class_notices WHERE class_key = ? ORDER BY id DESC LIMIT 5'),
@@ -96,6 +99,8 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
   }
 
   const cleanText = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  // 과제 설명은 줄바꿈 유지 (최대 1000자)
+  const cleanDetail = (v) => String(v ?? '').replace(/\r\n/g, '\n').replace(/[ \t]+\n/g, '\n').trim().slice(0, 1000);
   const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(new Date(`${d}T00:00:00`).getTime());
 
   async function readJSON(req) {
@@ -109,8 +114,8 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
   // ---------- API ----------
   // GET    /api/class?dept=&grade=&class=          → { assignments, notices, adminConfigured }
   // POST   /api/class/verify      { dept, grade, class }            (헤더 x-admin-code)
-  // POST   /api/class/assignments { dept, grade, class, title, dueDate }
-  // PUT    /api/class/assignments/:id { title, dueDate }
+  // POST   /api/class/assignments { dept, grade, class, title, dueDate, detail? }
+  // PUT    /api/class/assignments/:id { title, dueDate, detail? }
   // DELETE /api/class/assignments/:id
   // POST   /api/class/notices     { dept, grade, class, text }
   // DELETE /api/class/notices/:id
@@ -148,7 +153,7 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
       const dueDate = String(body.dueDate || '');
       if (!title) return sendJSON(res, 400, { error: '과제 이름을 입력해 주세요.' });
       if (!validDate(dueDate) || dueDate < todayKST()) return sendJSON(res, 400, { error: '마감일은 오늘 이후 날짜여야 해요.' });
-      q.addAssignment.run(classKey, title, dueDate);
+      q.addAssignment.run(classKey, title, dueDate, cleanDetail(body.detail));
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -167,7 +172,9 @@ function createClassStore(db, { departments, readBody, sendJSON }) {
       const dueDate = String(body.dueDate || '');
       if (!title) return sendJSON(res, 400, { error: '과제 이름을 입력해 주세요.' });
       if (!validDate(dueDate) || dueDate < todayKST()) return sendJSON(res, 400, { error: '마감일은 오늘 이후 날짜여야 해요.' });
-      q.updateAssignment.run(title, dueDate, row.id);
+      const current = db.prepare('SELECT detail FROM class_assignments WHERE id = ?').get(row.id);
+      const detail = body.detail === undefined ? current?.detail || '' : cleanDetail(body.detail);
+      q.updateAssignment.run(title, dueDate, detail, row.id);
       return sendJSON(res, 200, { ok: true });
     }
 

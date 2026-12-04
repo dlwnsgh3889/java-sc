@@ -1,5 +1,5 @@
 // 공지 AI 요약 (server.js에서 사용)
-// - Claude API 키는 프로젝트 폴더의 .env 파일(ANTHROPIC_API_KEY=...)에서 읽습니다. 브라우저로는 절대 보내지 않습니다.
+// - Gemini API 키는 프로젝트 폴더의 .env 파일(GEMINI_API_KEY=...)에서 읽습니다. 브라우저로는 절대 보내지 않습니다.
 // - 공지 하나는 처음 한 번만 요약하고 data/notice-summaries.json에 저장해 두었다가 다시 씁니다. (크레딧 절약)
 // - 하루에 새로 요약하는 공지 수를 제한해서 크레딧이 갑자기 많이 나가지 않게 합니다.
 const fs = require('fs');
@@ -8,9 +8,9 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const ENV_FILE = path.join(ROOT, '.env');
 const CACHE_FILE = path.join(ROOT, 'data', 'notice-summaries.json');
-const API_URL = 'https://api.anthropic.com/v1/messages';
-const DEFAULT_MODEL = 'claude-haiku-5-5'; // 요약처럼 간단한 일에는 가장 저렴한 모델
-const DAILY_LIMIT_DEFAULT = 40; // 하루 새 요약 최대 개수 (.env의 AI_DAILY_LIMIT으로 변경 가능)
+const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+const DEFAULT_MODEL = 'gemini-flash-lite-latest'; // 요약처럼 간단한 일에는 빠르고 저렴한 Flash-Lite 모델
+const DAILY_LIMIT_DEFAULT = 10; // 하루 새 요약 최대 개수 (.env의 AI_DAILY_LIMIT으로 변경 가능)
 const MAX_INPUT_CHARS = 6000; // 원문이 너무 길면 앞부분만 보냄
 
 // .env 파일 읽기 (KEY=VALUE 형식, # 주석 허용)
@@ -30,8 +30,8 @@ function readEnv() {
 function getConfig() {
   const env = readEnv(); // 서버를 끄지 않고 .env를 고쳐도 바로 반영되도록 매번 읽음
   return {
-    key: (process.env.ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || '').trim(),
-    model: (process.env.ANTHROPIC_MODEL || env.ANTHROPIC_MODEL || DEFAULT_MODEL).trim(),
+    key: (process.env.GEMINI_API_KEY || env.GEMINI_API_KEY || '').trim(),
+    model: (process.env.GEMINI_MODEL || env.GEMINI_MODEL || DEFAULT_MODEL).trim(),
     dailyLimit: Number(process.env.AI_DAILY_LIMIT || env.AI_DAILY_LIMIT) || DAILY_LIMIT_DEFAULT
   };
 }
@@ -119,30 +119,34 @@ function parseNoticeUrl(raw) {
 
 const inFlight = new Map();
 
-async function callClaude(config, title, bodyText, attachments) {
+async function callGemini(config, title, bodyText, attachments) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30000);
   try {
-    const res = await fetch(API_URL, {
+    const res = await fetch(`${API_BASE}/${encodeURIComponent(config.model)}:generateContent`, {
       method: 'POST',
       signal: controller.signal,
       headers: {
         'content-type': 'application/json',
-        'x-api-key': config.key,
-        'anthropic-version': '2023-06-01'
+        'x-goog-api-key': config.key
       },
       body: JSON.stringify({
-        model: config.model,
-        max_tokens: 500,
-        system:
+        generationConfig: { maxOutputTokens: 2048, responseMimeType: 'application/json' },
+        systemInstruction: {
+          parts: [
+            {
+              text:
           '너는 대학교 공지를 학생에게 짧게 요약해 주는 도우미야. 아래 공지 원문에 적힌 내용만 사용하고, 없는 내용은 지어내지 마. ' +
           '홈페이지 메뉴·저작권 문구처럼 공지와 상관없는 글자는 무시해. ' +
           '반드시 JSON 하나만 출력해: {"bullets": ["…", "…", "…"], "deadline": "마감·기간(없으면 빈 문자열)", "target": "대상(없으면 빈 문자열)"}. ' +
-          'bullets는 2~4개, 각 60자 이내의 한국어 문장으로, 학생이 해야 할 일·기간·대상·방법을 우선해.',
-        messages: [
+          'bullets는 2~4개, 각 60자 이내의 한국어 문장으로, 학생이 해야 할 일·기간·대상·방법을 우선해.'
+            }
+          ]
+        },
+        contents: [
           {
             role: 'user',
-            content: `공지 제목: ${title}\n첨부파일: ${attachments.join(', ') || '없음'}\n\n공지 원문:\n${bodyText.slice(0, MAX_INPUT_CHARS)}`
+            parts: [{ text: `공지 제목: ${title}\n첨부파일: ${attachments.join(', ') || '없음'}\n\n공지 원문:\n${bodyText.slice(0, MAX_INPUT_CHARS)}` }]
           }
         ]
       })
@@ -154,7 +158,7 @@ async function callClaude(config, title, bodyText, attachments) {
       err.status = res.status;
       throw err;
     }
-    const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+    const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
     const jsonText = (text.match(/\{[\s\S]*\}/) || [text])[0];
     try {
       const parsed = JSON.parse(jsonText);
@@ -173,10 +177,10 @@ async function callClaude(config, title, bodyText, attachments) {
 
 function friendlyError(err) {
   const msg = String(err.message || '');
-  if (err.status === 401) return 'Claude API 키가 올바르지 않아요. .env의 ANTHROPIC_API_KEY를 확인해 주세요.';
-  if (/credit balance/i.test(msg)) return 'Claude API 크레딧이 부족해요. Claude Console에서 충전해 주세요.';
-  if (err.status === 429) return '요청이 많아 잠시 쉬고 있어요. 조금 뒤에 다시 눌러 주세요.';
-  if (err.status === 404 || /model/i.test(msg)) return '요약 모델 이름을 확인해 주세요 (.env의 ANTHROPIC_MODEL).';
+  if (err.status === 401 || err.status === 403 || /API key/i.test(msg)) return 'Gemini API 키가 올바르지 않아요. .env의 GEMINI_API_KEY를 확인해 주세요.';
+  if (err.status === 429) return '요청이 많거나 무료 사용량을 다 썼어요. 조금 뒤에 다시 눌러 주세요.';
+  if (err.status === 503 || /high demand|overloaded/i.test(msg)) return 'Gemini 서버가 지금 붐벼요. 잠시 뒤에 다시 눌러 주세요.';
+  if (err.status === 404) return '요약 모델 이름을 확인해 주세요 (.env의 GEMINI_MODEL).';
   if (err.name === 'AbortError') return '요약이 너무 오래 걸려서 멈췄어요. 다시 시도해 주세요.';
   return '요약하지 못했어요. 원문을 확인해 주세요.';
 }
@@ -190,7 +194,7 @@ async function summarizeNotice(rawUrl, title) {
   if (cached) return { status: 'ok', cached: true, ...cached };
 
   const config = getConfig();
-  if (!config.key) return { status: 'no-key', message: 'AI 요약이 꺼져 있어요. (.env에 Claude API 키를 넣으면 켜져요)' };
+  if (!config.key) return { status: 'no-key', message: 'AI 요약이 꺼져 있어요. (.env에 Gemini API 키를 넣으면 켜져요)' };
 
   const today = todayKey();
   const used = store.usage[today] || 0;
@@ -205,7 +209,15 @@ async function summarizeNotice(rawUrl, title) {
       const html = await page.text();
       const bodyText = extractBody(html);
       const attachments = extractAttachments(html);
-      const result = await callClaude(config, String(title || '').slice(0, 200), bodyText, attachments);
+      const shortTitle = String(title || '').slice(0, 200);
+      let result;
+      try {
+        result = await callGemini(config, shortTitle, bodyText, attachments);
+      } catch (err) {
+        if (err.status !== 503 && err.status !== 500) throw err;
+        await new Promise((r) => setTimeout(r, 2000)); // 일시적인 서버 혼잡이면 2초 뒤 한 번 더
+        result = await callGemini(config, shortTitle, bodyText, attachments);
+      }
       if (!result.bullets.length) throw new Error('빈 요약');
       const entry = { ...result, attachments, model: config.model, summarizedAt: new Date().toISOString() };
       store.summaries[target.articleNo] = entry;
