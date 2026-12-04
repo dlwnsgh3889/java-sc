@@ -673,12 +673,51 @@ li { font-size: 0.94rem; }
 .tl-block.is-done { background: #6E7A3C; }
 .tl-block.is-next { background: var(--lime); }
 
+/* 지금 시각 표시: 잘 보이도록 굵은 빨간 막대 + 위 점 + 시각 글자 + 은은한 깜빡임 */
+.timeline { padding-top: 26px; }
+.tl-bar { overflow: visible; }
 .tl-now {
     position: absolute;
-    top: -2px;
-    bottom: -2px;
-    width: 2px;
-    background: var(--urgent);
+    top: -6px;
+    bottom: -6px;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #FF4D1F;
+    box-shadow: 0 0 0 3px rgba(255, 77, 31, .25), 0 0 14px rgba(255, 77, 31, .7);
+    z-index: 2;
+}
+.tl-now::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: #FF4D1F;
+    animation: nowPulse 1.8s ease-out infinite;
+}
+.tl-now-label {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #FF4D1F;
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.tl-now.is-start .tl-now-label { left: -2px; transform: none; }
+.tl-now.is-end .tl-now-label { left: auto; right: -2px; transform: none; }
+@keyframes nowPulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 77, 31, .7); }
+    100% { box-shadow: 0 0 0 10px rgba(255, 77, 31, 0); }
 }
 
 .tl-labels {
@@ -2180,3 +2219,75 @@ body.sheet-open { overflow: hidden; }
 
     .map-layout { grid-template-columns: 1fr; }
 }
+
+/* ===== [메인·과제] 과제 세부사항 창 ===== */
+/* 과제 한 줄(D-day 포함)이 누를 수 있는 버튼. 마우스를 올리면 공지 목록과 같은 반응
+   (줄 전체 배경 + 왼쪽 검정 막대 + 글자가 살짝 안으로) */
+.assign-open {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    margin: -8px 0;
+    padding: 8px 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: inherit;
+    text-align: left;
+    white-space: normal;
+    justify-content: flex-start;
+    gap: 14px;
+    transition: background-color .18s ease, box-shadow .18s ease, padding .18s ease;
+}
+.assign-open.is-full-open { gap: 12px; }
+.assign-open .dday { flex-shrink: 0; min-width: 54px; text-align: center; }
+.assign-open .assign-title { overflow-wrap: anywhere; }
+.assign-open:hover {
+    transform: none;
+    background: #F1F0EB;
+    box-shadow: inset 3px 0 0 var(--ink);
+    padding-left: 14px;
+    padding-right: 14px;
+    border-radius: 0 10px 10px 0;
+}
+.assign-open:active { transform: none; }
+
+.assign-has-note {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--field);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.assign-sheet .sheet-meta .dday { min-width: 54px; text-align: center; }
+.assign-info { display: flex; flex-direction: column; gap: 4px; }
+.assign-info-label { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.assign-info-value { margin: 0; font-size: 1rem; font-weight: 700; }
+.assign-info-text { margin: 0; font-size: 0.98rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assign-info-text.is-empty { color: var(--muted-2); }
+.assign-sheet .sheet-body { gap: 18px; }
+.assign-memo em, .field-opt { font-style: normal; color: var(--muted-2); }
+
+.field textarea {
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--field);
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--ink);
+    width: 100%;
+    resize: vertical;
+}
+.field textarea:focus { outline: 2px solid var(--ink); border-color: transparent; background: #fff; }
+
+.sheet-form { display: flex; flex-direction: column; gap: 12px; }
+.assign-sheet .sheet-actions button { flex: 1; min-height: 50px; }
+
+

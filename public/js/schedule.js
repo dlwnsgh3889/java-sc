@@ -264,7 +264,13 @@ function renderTodayHorizontal(className, data) {
     })
     .join('');
   const nowLeft = ((nowHour - dayStart) / daySpan) * 100;
-  const nowMarker = nowLeft > 0 && nowLeft < 100 ? `<span class="tl-now" style="left:${nowLeft}%;"></span>` : '';
+  const nowDate = new Date();
+  const nowText = `${pad2(nowDate.getHours())}:${pad2(nowDate.getMinutes())}`;
+  // 지금 시각 표시: 빨간 세로 막대 + 위쪽 점 + '지금 16:06' 글자 (양 끝에서는 글자가 카드 밖으로 안 나가게 정렬)
+  const nowAlign = nowLeft > 85 ? ' is-end' : nowLeft < 15 ? ' is-start' : '';
+  const nowMarker = nowLeft > 0 && nowLeft < 100
+    ? `<span class="tl-now${nowAlign}" style="left:${nowLeft}%;" aria-label="지금 ${nowText}"><span class="tl-now-label">지금 ${nowText}</span></span>`
+    : '';
   const labels = [dayStart, dayStart + 3, dayStart + 6, dayEnd].map((h) => `<span>${pad2(h)}</span>`).join('');
 
   // 오늘 수업 전체 목록 (칩)
@@ -337,6 +343,8 @@ const writeJSONStorage = (key, value) => {
 
 let adminCodes = readJSONStorage(ADMIN_CODE_KEY);
 let sharedDone = readJSONStorage(SHARED_DONE_KEY);
+const SHARED_MEMO_KEY = 'campusSharedMemo_v1'; // 반 공통 과제에 각자 남기는 메모
+let sharedMemo = readJSONStorage(SHARED_MEMO_KEY);
 let sharedState = { classKey: '', assignments: [], notices: [], adminConfigured: false, online: false };
 
 const currentClassKey = () => `${currentDept}|${currentGrade}|${currentClass}`;
@@ -382,11 +390,11 @@ async function loadSharedClassData() {
 function getCombinedAssignments() {
   const mine = (assignmentsStore[currentClass] || [])
     .filter((item) => getDiffDays(item.dueDate) >= 0)
-    .map((item) => ({ kind: 'mine', ref: item, title: item.title, dueDate: item.dueDate, done: Boolean(item.done) }));
+    .map((item) => ({ kind: 'mine', ref: item, title: item.title, dueDate: item.dueDate, done: Boolean(item.done), memo: item.memo || '', detail: item.detail || '' }));
   const shared = sharedState.classKey === currentClassKey()
     ? sharedState.assignments
       .filter((a) => getDiffDays(a.dueDate) >= 0)
-      .map((a) => ({ kind: 'class', id: a.id, title: a.title, dueDate: a.dueDate, done: Boolean(sharedDone[a.id]) }))
+      .map((a) => ({ kind: 'class', id: a.id, title: a.title, dueDate: a.dueDate, done: Boolean(sharedDone[a.id]), detail: a.detail || '', createdAt: a.createdAt || '', memo: sharedMemo[a.id] || '' }))
     : [];
   return [...shared, ...mine]
     .map((a) => ({ ...a, diff: getDiffDays(a.dueDate) }))
@@ -444,27 +452,27 @@ function renderAssignments(className) {
         if (!isAssignmentTab) {
           return `
             <li class="assign-item">
-              <span class="badge dday${urgentClass}">${badge.text}</span>
-              <span class="assign-title">${title}${scope}</span>
+              <button type="button" class="assign-open" ${ref} aria-label="${title} 세부사항 보기">
+                <span class="badge dday${urgentClass}">${badge.text}</span>
+                <span class="assign-title">${title}${scope}</span>
+                ${a.memo || a.detail ? `<span class="assign-has-note" aria-hidden="true">${a.memo ? '메모' : '설명'}</span>` : ''}
+              </button>
             </li>`;
         }
 
-        const canEdit = a.kind === 'mine' || admin;
         return `
           <li class="assign-item is-full${a.done ? ' is-done' : ''}${a.kind === 'class' ? ' is-class' : ''}">
             <button type="button" class="assign-check" ${ref} aria-pressed="${a.done ? 'true' : 'false'}"
               aria-label="${a.done ? '완료 취소' : '완료로 표시'}">
               <span class="check-box">${a.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4FF3A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>' : ''}</span>
             </button>
-            <span class="assign-body">
+            <button type="button" class="assign-open is-full-open" ${ref} aria-label="${title} 세부사항 보기">
+              <span class="assign-body">
               <span class="assign-title">${title}${scope}</span>
-              <span class="assign-due">${formatDueDate(a.dueDate)} 마감</span>
-            </span>
-            <span class="badge dday${urgentClass}">${a.done ? '완료' : badge.text}</span>
-            ${canEdit ? `<span class="assign-actions">
-              <button type="button" class="assign-edit-btn" ${ref}>수정</button>
-              <button type="button" class="assign-del-btn" ${ref}>삭제</button>
-            </span>` : ''}
+              <span class="assign-due">${formatDueDate(a.dueDate)} 마감${a.memo ? ' · 메모 있음' : a.detail ? ' · 설명 있음' : ''}</span>
+              </span>
+              <span class="badge dday${urgentClass}">${a.done ? '완료' : badge.text}</span>
+            </button>
           </li>`;
       })
       .join('');
@@ -558,6 +566,7 @@ function initializeAssignmentControls() {
   const form = document.querySelector('#assignmentEditorBox');
   const titleInput = document.querySelector('#newAssignTitle');
   const dateInput = document.querySelector('#newAssignDate');
+  const noteInput = document.querySelector('#newAssignNote');
 
   if (dateInput) {
     dateInput.min = getFutureDateString(0);
@@ -583,19 +592,22 @@ function initializeAssignmentControls() {
     }
     if (assignScope === 'class' && isClassAdmin()) {
       try {
-        await classApi('POST', '/api/class/assignments', { dept: currentDept, grade: currentGrade, class: currentClass, title, dueDate });
+        await classApi('POST', '/api/class/assignments', { dept: currentDept, grade: currentGrade, class: currentClass, title, dueDate, detail: noteInput?.value || '' });
       } catch (err) {
         alert(err.message);
         if (err.status === 403) logoutAdmin();
         return;
       }
       titleInput.value = '';
+      if (noteInput) noteInput.value = '';
       dateInput.value = getFutureDateString(3);
       loadSharedClassData();
       return;
     }
     assignmentsStore[currentClass] = assignmentsStore[currentClass] || [];
-    assignmentsStore[currentClass].push({ title, dueDate });
+    const detail = (noteInput?.value || '').trim().slice(0, 1000);
+    assignmentsStore[currentClass].push(detail ? { title, dueDate, detail } : { title, dueDate });
+    if (noteInput) noteInput.value = '';
     assignmentsStore[currentClass].sort((a, b) => getDiffDays(a.dueDate) - getDiffDays(b.dueDate));
     saveAssignmentsStore(assignmentsStore);
     titleInput.value = '';
@@ -612,6 +624,11 @@ function initializeAssignmentControls() {
   });
 
   listEl?.addEventListener('click', async (e) => {
+    const opener = e.target.closest('.assign-open');
+    if (opener) {
+      openAssignmentSheet(opener.dataset.kind, opener.dataset.kind === 'class' ? Number(opener.dataset.id) : Number(opener.dataset.idx));
+      return;
+    }
     const btn = e.target.closest('.assign-check, .assign-edit-btn, .assign-del-btn');
     if (!btn) return;
     const isCheck = btn.classList.contains('assign-check');
@@ -757,6 +774,244 @@ function logoutAdmin() {
   renderAdminPanel();
   renderAssignments(currentClass);
   renderClassNotices();
+}
+
+
+// 4-5. 과제 세부사항 창
+// 과제를 누르면 마감일·남은 기간·상태·설명과 내 메모를 보여주고, 그 자리에서 완료·수정·삭제할 수 있습니다.
+let sheetTarget = null; // { kind: 'mine'|'class', key: 개인 과제 번호 또는 반 과제 id }
+let sheetEditing = false;
+let sheetLastFocus = null;
+
+function findAssignment(kind, key) {
+  if (kind === 'class') {
+    const a = sharedState.assignments.find((item) => item.id === key);
+    return a ? { kind, id: a.id, title: a.title, dueDate: a.dueDate, detail: a.detail || '', createdAt: a.createdAt || '', done: Boolean(sharedDone[a.id]), memo: sharedMemo[a.id] || '' } : null;
+  }
+  const item = (assignmentsStore[currentClass] || [])[key];
+  return item ? { kind, ref: item, title: item.title, dueDate: item.dueDate, done: Boolean(item.done), memo: item.memo || '', detail: item.detail || '' } : null;
+}
+
+// '2026-12-04' → '2026년 12월 4일 (금)'
+function formatLongDate(dateStr) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
+  return `${y}년 ${m}월 ${d}일 (${WEEKDAY_NAMES[new Date(y, m - 1, d).getDay()]})`;
+}
+
+
+function openAssignmentSheet(kind, key) {
+  if (!findAssignment(kind, key)) return;
+  sheetTarget = { kind, key };
+  sheetEditing = false;
+  sheetLastFocus = document.activeElement;
+  renderAssignmentSheet();
+  const overlay = document.querySelector('#assignSheet');
+  overlay.hidden = false;
+  document.body.classList.add('sheet-open');
+  overlay.querySelector('#assignSheetClose')?.focus();
+}
+
+function closeAssignmentSheet() {
+  const overlay = document.querySelector('#assignSheet');
+  if (!overlay || overlay.hidden) return;
+  overlay.hidden = true;
+  document.body.classList.remove('sheet-open');
+  sheetTarget = null;
+  sheetLastFocus?.focus?.();
+}
+
+function renderAssignmentSheet() {
+  const overlay = document.querySelector('#assignSheet');
+  if (!overlay || !sheetTarget) return;
+  const a = findAssignment(sheetTarget.kind, sheetTarget.key);
+  if (!a) {
+    closeAssignmentSheet();
+    return;
+  }
+  const diff = getDiffDays(a.dueDate);
+  const badge = getBadgeInfo(diff);
+  const isClass = a.kind === 'class';
+  const canEdit = !isClass || isClassAdmin();
+
+  overlay.querySelector('#assignSheetScope').textContent = isClass ? `${currentClass}반 공통 과제` : '개인 과제';
+  const ddayEl = overlay.querySelector('#assignSheetDday');
+  ddayEl.textContent = a.done ? '완료' : badge.text;
+  ddayEl.classList.toggle('is-urgent', isUrgentDiff(diff) && !a.done);
+  // 제목은 글자로만 보여요. 이름 변경은 '수정' 버튼을 눌러서
+  overlay.querySelector('#assignSheetTitle').textContent = a.title;
+
+  const body = overlay.querySelector('#assignSheetBody');
+  if (sheetEditing && canEdit) {
+    body.innerHTML = `
+      <form id="assignSheetForm" class="sheet-form">
+        <label class="field"><span>과제 이름</span><input type="text" id="sheetEditTitle" maxlength="80" required value="${escapeHTML(a.title)}" /></label>
+        <label class="field"><span>마감일</span><input type="date" id="sheetEditDate" required min="${getFutureDateString(0)}" value="${escapeHTML(a.dueDate)}" /></label>
+        <label class="field"><span>과제 내용${isClass ? ' (반 전체에게 보여요)' : ''}</span><textarea id="sheetEditDetail" rows="4" maxlength="1000" placeholder="제출 방법, 분량, 준비물 등">${escapeHTML(a.detail)}</textarea></label>
+        <div class="sheet-actions">
+          <button type="button" class="outline" id="sheetEditCancel">취소</button>
+          <button type="submit" class="primary">저장</button>
+        </div>
+      </form>`;
+    body.querySelector('#sheetEditTitle').focus();
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="assign-info">
+      <p class="assign-info-label">마감일</p>
+      <p class="assign-info-value">${formatLongDate(a.dueDate)}</p>
+    </div>
+    <div class="assign-info">
+      <p class="assign-info-label">과제 내용</p>
+      <p class="assign-info-text${a.detail ? '' : ' is-empty'}">${a.detail ? escapeHTML(a.detail) : '등록된 내용이 없어요.'}</p>
+    </div>
+    <label class="field assign-memo">
+      <span>내 메모 <em>· 나만 보여요, 입력하면 자동 저장</em></span>
+      <textarea id="assignSheetMemo" rows="3" maxlength="1000" placeholder="예: 3장까지 읽기, 조원 연락하기">${escapeHTML(a.memo)}</textarea>
+    </label>
+    <div class="sheet-actions">
+      <button type="button" class="${a.done ? 'outline' : 'lime'}" id="sheetToggleDone">${a.done ? '완료 취소' : '완료로 표시'}</button>
+      ${canEdit ? '<button type="button" class="outline" id="sheetEdit">수정</button><button type="button" class="editor-del" id="sheetDelete">삭제</button>' : ''}
+    </div>`;
+}
+
+let memoTimer = null;
+function saveSheetMemo(value) {
+  if (!sheetTarget) return;
+  const text = value.slice(0, 1000);
+  if (sheetTarget.kind === 'class') {
+    if (text.trim()) sharedMemo[sheetTarget.key] = text;
+    else delete sharedMemo[sheetTarget.key];
+    writeJSONStorage(SHARED_MEMO_KEY, sharedMemo);
+  } else {
+    const item = (assignmentsStore[currentClass] || [])[sheetTarget.key];
+    if (!item) return;
+    if (text.trim()) item.memo = text;
+    else delete item.memo;
+    saveAssignmentsStore(assignmentsStore);
+  }
+  renderAssignments(currentClass);
+}
+
+function initializeAssignmentSheet() {
+  const overlay = document.querySelector('#assignSheet');
+  if (!overlay) return;
+
+  overlay.addEventListener('click', async (e) => {
+    if (e.target === overlay || e.target.closest('#assignSheetClose')) {
+      closeAssignmentSheet();
+      return;
+    }
+    if (!sheetTarget) return;
+    const a = findAssignment(sheetTarget.kind, sheetTarget.key);
+    if (!a) return;
+    const isClass = a.kind === 'class';
+
+    if (e.target.closest('#sheetToggleDone')) {
+      if (isClass) {
+        if (sharedDone[a.id]) delete sharedDone[a.id];
+        else sharedDone[a.id] = true;
+        writeJSONStorage(SHARED_DONE_KEY, sharedDone);
+      } else {
+        a.ref.done = !a.ref.done;
+        saveAssignmentsStore(assignmentsStore);
+      }
+      renderClass(currentClass);
+      renderAssignmentSheet();
+      return;
+    }
+    if (e.target.closest('#sheetEdit')) {
+      sheetEditing = true;
+      renderAssignmentSheet();
+      return;
+    }
+    if (e.target.closest('#sheetEditCancel')) {
+      sheetEditing = false;
+      renderAssignmentSheet();
+      return;
+    }
+    if (e.target.closest('#sheetDelete')) {
+      if (!confirm(isClass ? `반 전체에서 '${a.title}' 과제를 삭제할까요?` : `${a.title} 과제를 삭제할까요?`)) return;
+      if (isClass) {
+        try {
+          await classApi('DELETE', `/api/class/assignments/${a.id}`);
+        } catch (err) {
+          alert(err.message);
+          if (err.status === 403) logoutAdmin();
+          return;
+        }
+        closeAssignmentSheet();
+        loadSharedClassData();
+      } else {
+        const list = assignmentsStore[currentClass] || [];
+        list.splice(sheetTarget.key, 1);
+        saveAssignmentsStore(assignmentsStore);
+        closeAssignmentSheet();
+        renderClass(currentClass);
+      }
+    }
+  });
+
+  // 수정 저장
+  overlay.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'assignSheetForm' || !sheetTarget) return;
+    e.preventDefault();
+    const a = findAssignment(sheetTarget.kind, sheetTarget.key);
+    if (!a) return;
+    const title = overlay.querySelector('#sheetEditTitle').value.trim();
+    const dueDate = overlay.querySelector('#sheetEditDate').value;
+    if (!title || !dueDate) return;
+    if (getDiffDays(dueDate) < 0) {
+      alert('이미 지난 날짜로는 바꿀 수 없어요. 오늘 이후 날짜를 골라 주세요.');
+      return;
+    }
+    if (a.kind === 'class') {
+      const detail = overlay.querySelector('#sheetEditDetail')?.value ?? a.detail;
+      try {
+        await classApi('PUT', `/api/class/assignments/${a.id}`, { title, dueDate, detail });
+      } catch (err) {
+        alert(err.message);
+        if (err.status === 403) logoutAdmin();
+        return;
+      }
+      sheetEditing = false;
+      await loadSharedClassData();
+      renderAssignmentSheet();
+      return;
+    }
+    // 개인 과제: 정렬 후 번호가 바뀌므로 같은 객체를 다시 찾아 둠
+    const item = a.ref;
+    item.title = title;
+    item.dueDate = dueDate;
+    const detail = (overlay.querySelector('#sheetEditDetail')?.value || '').trim().slice(0, 1000);
+    if (detail) item.detail = detail;
+    else delete item.detail;
+    const list = assignmentsStore[currentClass] || [];
+    list.sort((x, y) => getDiffDays(x.dueDate) - getDiffDays(y.dueDate));
+    saveAssignmentsStore(assignmentsStore);
+    sheetTarget = { kind: 'mine', key: list.indexOf(item) };
+    sheetEditing = false;
+    renderClass(currentClass);
+    renderAssignmentSheet();
+  });
+
+  // 내 메모 자동 저장 (입력 멈추고 0.5초 뒤)
+  overlay.addEventListener('input', (e) => {
+    if (e.target.id !== 'assignSheetMemo') return;
+    clearTimeout(memoTimer);
+    const value = e.target.value;
+    memoTimer = setTimeout(() => saveSheetMemo(value), 500);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !overlay.hidden) {
+      clearTimeout(memoTimer);
+      const memoEl = overlay.querySelector('#assignSheetMemo');
+      if (memoEl) saveSheetMemo(memoEl.value);
+      closeAssignmentSheet();
+    }
+  });
 }
 
 // 5. 내 시간표 편집 (수업 추가·삭제, localStorage 저장)
@@ -1083,6 +1338,7 @@ function initializeClassSchedule() {
     navBtn.addEventListener('click', () => setTimeout(() => renderClass(currentClass), 0));
   });
   initializeAssignmentControls();
+  initializeAssignmentSheet();
   initializeTimetableEditor();
   renderClassButtons();
   renderClass('A');

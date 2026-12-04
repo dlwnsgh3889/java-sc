@@ -9,7 +9,7 @@ const path = require('path');
 const os = require('os');
 const { DatabaseSync } = require('node:sqlite');
 const { getNotices } = require('./server/notices'); // 학교·학과 공지 자동 수집
-const { summarizeNotice, aiStatus } = require('./server/ai'); // 공지 AI 요약 (.env의 Claude API 키 사용)
+const { summarizeNotice, aiStatus } = require('./server/ai'); // 공지 AI 요약 (.env의 Gemini API 키 사용)
 const { createClassStore } = require('./server/class'); // 반 공통 과제·반 공지 (반별 관리자 코드)
 
 const PORT = Number(process.env.PORT) || 3000;
