@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const heads = {
       notice: ['학교 · 학과 공지', '공지'],
       schedule: [status, `${classTitle} 시간표`],
+      calendar: ['연암공과대학교', '학사일정'],
       assignment: ['마감이 가까운 순서', '과제'],
       prof: [dept, '교수님 랭킹']
     };

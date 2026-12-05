@@ -102,7 +102,7 @@
         <ul class="ai-bullets">${data.bullets.map((b) => `<li>${escapeText(b)}</li>`).join('')}</ul>
         ${facts ? `<div class="ai-facts">${facts}</div>` : ''}
         ${data.attachments?.length ? `<p class="ai-files">첨부파일: ${data.attachments.map(escapeText).join(', ')}</p>` : ''}
-        <p class="ai-note">AI 요약은 틀릴 수 있어요. 신청 기간·서류 같은 중요한 내용은 꼭 원문에서 확인하세요.</p>`;
+        <p class="ai-note">AI 요약은 틀릴 수 있어요. 중요한 내용은 원문에서 확인하세요.</p>`;
       return;
     }
     body.innerHTML = `<p class="ai-message">${escapeText(data.message || '요약을 불러오지 못했어요. 원문을 확인해 주세요.')}</p>`;

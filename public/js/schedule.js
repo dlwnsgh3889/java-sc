@@ -219,7 +219,6 @@ function renderTodayHorizontal(className, data) {
   if (todayIndex === 0 || todayIndex === 6) {
     container.innerHTML = `
       <p class="today-big">주말이에요</p>
-      <div class="today-empty">오늘은 수업이 없는 주말(${todayName}요일)입니다.</div>
       <button type="button" class="text-link on-dark" data-goto="schedule">전체 시간표 보기 →</button>`;
     return;
   }
@@ -251,7 +250,7 @@ function renderTodayHorizontal(className, data) {
 
   const subText = focus
     ? `${pad2(focus.hour)}:00 – ${pad2(focus.hour + focus.span)}:00 · ${focus.span}시간${focus.prof ? ` · ${escapeHTML(focus.prof)} 교수님` : ''}`
-    : todayCourses.length ? `오늘 수업 ${todayCourses.length}개를 모두 들었어요.` : '여유로운 하루 보내세요.';
+    : todayCourses.length ? `수업 ${todayCourses.length}개 끝` : '';
 
   // 09~18시 막대
   const blocks = todayCourses
@@ -288,7 +287,7 @@ function renderTodayHorizontal(className, data) {
     <div class="today-top">${chip}</div>
     <div>
       <p class="today-big">${bigText}</p>
-      <p class="today-sub">${subText}</p>
+      ${subText ? `<p class="today-sub">${subText}</p>` : ''}
     </div>
     <div class="timeline">
       <div class="tl-bar">${blocks}${nowMarker}</div>
@@ -304,7 +303,20 @@ function renderGreeting(data) {
   const titleEl = document.querySelector('#heroTitle');
   const dateEl = document.querySelector('#heroDate');
   const now = new Date();
-  if (dateEl) dateEl.textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAY_NAMES[now.getDay()]}요일`;
+  if (dateEl) {
+    dateEl.textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAY_NAMES[now.getDay()]}요일`;
+  }
+  // 2주 안의 주요 학사일정 하나를 날씨 위에 크게 표시 (누르면 학사일정 탭)
+  const acadEl = document.querySelector('#heroAcad');
+  if (acadEl) {
+    const next = window.CampusFeatures.getAcademicUpcoming?.(1)?.[0];
+    const show = !!next && (next.status === 'now' || next.diff <= 14);
+    acadEl.hidden = !show;
+    if (show) {
+      acadEl.innerHTML = `${next.title} <span class="acad-pill-d">${next.dday}</span>`;
+      acadEl.title = `${next.range} · 학사일정 보기`;
+    }
+  }
   if (!titleEl) return;
 
   const classCount = (data?.courses || []).filter((c) => c.day === now.getDay()).length;
@@ -520,7 +532,7 @@ function renderClassNotices() {
           ${admin ? `<button type="button" class="class-notice-del" data-notice-id="${n.id}" aria-label="반 공지 삭제">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>` : ''}
         </li>`).join('')
-    : '<li class="class-notice-empty">아직 반 공지가 없어요. 아래에서 첫 공지를 올려 보세요.</li>';
+    : '<li class="class-notice-empty">아직 반 공지가 없어요.</li>';
 }
 
 // 4-3. 관리자 코드 입력/해제 + 과제 추가 범위(개인/반 공통) 표시
@@ -532,12 +544,12 @@ function renderAdminPanel() {
   const classLabel = `${currentDept} ${window.CampusData?.gradeText?.(currentGrade) || ''} ${currentClass}반`;
   if (stateEl) {
     stateEl.textContent = !sharedState.online
-      ? '서버에 연결되지 않아 반 공통 과제를 불러오지 못했어요.'
+      ? '서버에 연결되지 않았어요.'
       : admin
-        ? `${classLabel} 관리자 모드예요. 반 공통 과제와 반 공지를 올리고 고칠 수 있어요.`
+        ? `${classLabel} 관리자 모드`
         : sharedState.adminConfigured
-          ? `${classLabel} 관리자 코드를 입력하면 반 공통 과제·반 공지를 올릴 수 있어요.`
-          : `${classLabel}은 아직 관리자 코드가 설정되지 않았어요. (data/admin-codes.json)`;
+          ? '관리자 코드를 입력하세요.'
+          : '관리자 코드가 설정되지 않았어요.';
   }
   if (codeForm) codeForm.hidden = admin || !sharedState.adminConfigured || !sharedState.online;
   if (offBtn) offBtn.hidden = !admin;
@@ -1000,9 +1012,9 @@ function getCurrentTimetable(cls) {
   const label = `${currentDept} ${window.CampusData.gradeText(currentGrade)} ${cls}반`;
   const isCustom = Boolean(customTimetables[profileKey(cls)]);
   const hasDefault = (window.CampusData.getDefaultCourses(currentDept, currentGrade, cls) || []).length > 0;
-  if (isCustom) table.note = `${label} · 내가 편집한 시간표입니다.`;
-  else if (hasDefault) table.note = `2026학년도 2학기 ${label} 시간표 (08.06 기준)`;
-  else table.note = `${label} 기본 시간표가 없어요. '시간표 수정' 버튼을 눌러 듣는 수업을 추가해 보세요.`;
+  if (isCustom) table.note = '내가 편집한 시간표';
+  else if (hasDefault) table.note = '2026-2학기 · 08.06 기준';
+  else table.note = "기본 시간표가 없어요. '시간표 수정'으로 수업을 추가하세요.";
   return { ...table, courses, isCustom };
 }
 

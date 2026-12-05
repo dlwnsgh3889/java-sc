@@ -101,7 +101,7 @@
     btn.classList.toggle('lime', !on);
     btn.classList.toggle('outline', on);
     btn.setAttribute('aria-pressed', String(on));
-    status.textContent = on ? '오늘·내일 마감인 과제를 하루 한 번 알려 드려요.' : '마감 하루 전과 당일에 알림을 받을 수 있어요.';
+    status.textContent = on ? '마감 알림 켜짐' : '마감 전날·당일에 알려 드려요.';
   }
 
   document.addEventListener('click', async (e) => {

@@ -2135,7 +2135,7 @@ body.sheet-open { overflow: hidden; }
         width: 100%;
         max-width: 520px;
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 2px;
         padding: 6px;
         background: var(--black);
@@ -2555,3 +2555,115 @@ body.sheet-open { overflow: hidden; }
 .deadline-status { margin: 0; font-size: 0.82rem; color: #B9B9B3; }
 .deadline-alert button { flex-shrink: 0; min-height: 40px; padding: 0 16px; font-size: 0.84rem; }
 .deadline-alert button.outline { background: transparent; color: #F2F2EE; border: 1px solid #4A4A45; }
+
+/* ===== [메인] 공지: 상자 없이 줄만 그은 목록 ===== */
+.c-notice-combo {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 6px 4px 0;
+    gap: 4px;
+}
+.c-notice-combo:hover { transform: none; box-shadow: none; }
+.c-notice-combo .card-head h2 { font-size: 1.25rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; }
+.c-notice-combo .seg { background: transparent; padding: 0; gap: 18px; border-radius: 0; }
+.c-notice-combo .seg-btn {
+    min-height: 44px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+.c-notice-combo .seg-btn:hover { background: transparent; color: var(--ink); }
+.c-notice-combo .seg-btn.active,
+.c-notice-combo .seg-btn.active:hover {
+    background: transparent;
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 var(--ink);
+}
+.c-notice-combo .notice-pane { margin: 0; padding: 0; list-style: none; border-top: 1px solid #D9D8D2; }
+.c-notice-combo .notice-row-link { min-height: 56px; padding: 16px 0; border-bottom: 1px solid #D9D8D2; gap: 16px; }
+.c-notice-combo li:last-child > .notice-row-link { border-bottom: 1px solid #D9D8D2; }
+.c-notice-combo .notice-tag { min-width: 2.6em; padding: 0; border: 0; font-family: inherit; font-size: 0.8rem; color: var(--muted); }
+.c-notice-combo .notice-title { font-size: 1rem; }
+.c-notice-combo .notice-row-link:hover { background: rgba(255, 255, 255, .7); padding-left: 14px; padding-right: 14px; }
+.c-notice-combo > .text-link { margin-top: 6px; }
+
+/* [메인] 교수님 랭킹 제목은 크게 */
+.c-rank .card-head h2 { font-size: 1.25rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; }
+
+/* [시간표] 오른쪽 '시간표 수정' 아래에 '이번 주'가 바로 붙도록 (첫 줄은 내용 높이만) */
+main[data-view="schedule"] { grid-template-rows: auto 1fr; }
+
+/* ===== [학사일정] 탭 ===== */
+main[data-view="calendar"] .c-acad { grid-column: span 8; grid-row: span 2; }
+main[data-view="calendar"] .c-acad-next { grid-column: span 4; }
+
+.acad-list { display: flex; flex-direction: column; }
+.acad-month { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-top: 1px solid #D9D8D2; }
+.acad-month:first-child { border-top: 0; padding-top: 6px; }
+.acad-month-label { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 1.05rem; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; }
+.acad-year { font-family: var(--mono); font-size: 0.72rem; font-weight: 500; color: var(--muted-2); }
+.acad-month.is-current .acad-month-num { background: var(--lime); padding: 0 6px; margin-left: -6px; width: fit-content; border-radius: 4px; }
+.acad-rows { display: flex; flex-direction: column; gap: 2px; }
+.acad-row { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 7px 0; }
+.acad-date { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.acad-title { font-size: 0.95rem; font-weight: 500; color: var(--ink); }
+.acad-dday { font-family: var(--mono); font-size: 0.8rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.acad-row.is-now .acad-dday { background: var(--lime); color: var(--ink); padding: 1px 6px; border-radius: 4px; }
+.acad-row.is-past { opacity: .4; }
+.acad-note { margin: 0; font-size: 0.76rem; }
+
+.acad-next { display: flex; flex-direction: column; gap: 4px; }
+.acad-next-dday { margin: 0; font-family: var(--mono); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 700; line-height: 1; color: var(--lime); }
+.acad-next-title { margin: 10px 0 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.03em; }
+.acad-progress { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+.acad-progress-head { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--on-dark); }
+.acad-bar { height: 6px; border-radius: 3px; background: #2A2A28; overflow: hidden; }
+.acad-bar > span { display: block; height: 100%; background: var(--lime); border-radius: 3px; }
+
+.acad-mini { display: flex; flex-direction: column; margin-top: 18px; border-top: 1px solid #2E2E2B; }
+.acad-mini li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2E2E2B; font-size: 0.88rem; }
+.acad-mini-d { font-family: var(--mono); font-weight: 700; color: var(--lime); white-space: nowrap; }
+
+/* [메인] 주말 카드의 학사일정 */
+.acad-weekend { margin-top: 18px; }
+.acad-weekend-label { margin: 0; font-size: 0.78rem; color: var(--on-dark); }
+.acad-weekend .acad-mini { margin-top: 8px; }
+.acad-weekend .acad-mini li { justify-content: flex-start; gap: 16px; }
+.acad-weekend .acad-mini-d { min-width: 3.4em; }
+.acad-weekend .acad-mini-t { flex: 1; min-width: 0; }
+.acad-mini-date { font-family: var(--mono); font-size: 0.8rem; color: var(--on-dark); white-space: nowrap; }
+
+@media (max-width: 900px) {
+    .acad-month { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .acad-month-label { flex-direction: row; align-items: baseline; gap: 8px; }
+    .acad-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+    .acad-date { grid-column: 1 / -1; font-size: 0.74rem; }
+    main[data-view="calendar"] .c-acad-next { order: -1; }
+}
+.hero-side { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.acad-pill {
+    align-self: flex-end;
+    padding: 6px 2px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    min-height: 0;
+    box-shadow: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color .18s ease, box-shadow .18s ease, padding .18s ease;
+}
+.acad-pill[hidden] { display: none; }
+.acad-pill:hover { background: rgba(255, 255, 255, .7); transform: none; box-shadow: inset 3px 0 0 var(--ink); padding-left: 14px; padding-right: 14px; border-radius: 0 10px 10px 0; }
+.acad-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.acad-pill-d { font-family: var(--mono); letter-spacing: 0; }
+@media (max-width: 900px) { .hero-side { width: 100%; } .acad-pill { align-self: flex-start; font-size: 1.3rem; } }

@@ -1,13 +1,14 @@
 // 앱(PWA)용 서비스 워커: 화면 파일을 저장해 두었다가 인터넷이 끊겨도 마지막 화면을 보여줍니다.
 // - 항상 서버의 최신 파일을 먼저 받아오고(네트워크 우선), 실패할 때만 저장본을 사용합니다.
 // - 교수님 랭킹 API(/api/)와 카카오맵·날씨·뉴스 같은 외부 요청은 저장하지 않습니다.
-const CACHE = 'campus-app-v4';
+const CACHE = 'campus-app-v5';
 const APP_FILES = [
   '/',
   '/index.html',
   '/맛집.html',
   '/css/style.css',
   '/js/data.js',
+  '/js/academic.js',
   '/js/schedule.js',
   '/js/feedback.js',
   '/js/app.js',

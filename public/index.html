@@ -78,6 +78,7 @@
         <div class="nav-inner">
           <button type="button" class="active" data-target="main">메인</button>
           <button type="button" data-target="notice">공지<span class="nav-dot" id="noticeNavDot" aria-hidden="true" hidden></span></button>
+          <button type="button" data-target="calendar">학사일정</button>
           <button type="button" data-target="schedule">시간표</button>
           <button type="button" data-target="assignment">과제</button>
           <button type="button" data-target="prof">교수랭킹</button>
@@ -103,13 +104,17 @@
       <p id="heroDate" class="kicker"></p>
       <p id="heroTitle" class="hero-title">오늘의 캠퍼스</p>
     </div>
-    <a href="https://weather.naver.com/" target="_blank" rel="noopener noreferrer" class="weather-pill">
-      <span class="w-ico">🌤️</span>
-      <span class="w-info">
-        <span class="w-temp">진주 13°C · 맑음</span>
-        <span class="w-desc">미세먼지 좋음 · 상세보기 ↗</span>
-      </span>
-    </a>
+    <div class="hero-side">
+      <!-- 평일: 2주 안의 주요 학사일정 (schedule.js renderGreeting) -->
+      <button type="button" id="heroAcad" class="acad-pill" data-goto="calendar" hidden></button>
+      <a href="https://weather.naver.com/" target="_blank" rel="noopener noreferrer" class="weather-pill">
+        <span class="w-ico">🌤️</span>
+        <span class="w-info">
+          <span class="w-temp">진주 13°C · 맑음</span>
+          <span class="w-desc">미세먼지 좋음 · 상세보기 ↗</span>
+        </span>
+      </a>
+    </div>
   </section>
 
   <!-- 메인 외 탭의 제목 영역 (ui.js가 탭에 맞게 바꿈) -->
@@ -167,8 +172,6 @@
 
     <!-- [시간표] 내 시간표 편집 -->
     <section class="card c-week-edit" data-tab="schedule">
-      <h2>내 시간표 편집</h2>
-      <p class="muted">기본 시간표에 수업을 추가하거나 지우면 이 브라우저에 저장돼요.</p>
       <div class="btn-stack">
         <button type="button" id="ttEditToggle" class="primary">시간표 수정</button>
       </div>
@@ -195,9 +198,25 @@
           <button type="button" id="ttDelete" class="editor-del" style="display:none;">삭제</button>
         </div>
         <button type="button" id="ttCancel" class="outline" style="display:none;">수정 취소 · 새 수업 추가</button>
-        <p class="muted timetable-editor-hint">시간표의 수업을 누르면 이름·교수님·요일·시간을 수정하거나 삭제할 수 있고, 빈 칸을 누르면 그 요일·시간이 자동으로 입력돼요. 교수님 성함을 넣으면 교수님 랭킹에서 평가할 수 있어요.</p>
+        <p class="muted timetable-editor-hint">수업을 누르면 수정, 빈 칸을 누르면 추가돼요.</p>
         <button type="button" id="ttReset" class="outline">기본 시간표로 되돌리기</button>
       </form>
+    </section>
+
+    <!-- [학사일정] 월별 일정 (js/academic.js) -->
+    <section class="card c-acad" data-tab="calendar">
+      <div class="card-head">
+        <h2>2026학년도 2학기</h2>
+        <a href="https://www.yc.ac.kr/www/scheduleList.do" target="_blank" rel="noopener noreferrer" class="text-link">학교 홈페이지에서 보기 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M8 7h9v9"></path></svg></a>
+      </div>
+      <div id="acadList" class="acad-list"></div>
+      <p class="muted acad-note">학교 사정에 따라 바뀔 수 있어요.</p>
+    </section>
+
+    <!-- [학사일정] 다음 일정 -->
+    <section class="card card-dark c-acad-next" data-tab="calendar">
+      <h2>다음 일정</h2>
+      <div id="acadNext" class="acad-next"></div>
     </section>
 
     <!-- [메인·과제] 과제 목록 -->
@@ -236,7 +255,6 @@
         <label class="field"><span>마감일</span><input type="date" id="newAssignDate" required title="마감 날짜 선택" /></label>
         <label class="field"><span>과제 내용 <em class="field-opt">(선택)</em></span><textarea id="newAssignNote" rows="2" maxlength="1000" placeholder="제출 방법, 분량, 준비물 등"></textarea></label>
         <button type="submit" class="primary">추가하기</button>
-        <p class="muted form-note">마감 날짜가 지나면 다음 날 자동으로 목록에서 삭제돼요.</p>
       </form>
     </section>
 
@@ -268,9 +286,6 @@
       <div class="meal-foot">
         <a href="맛집.html" class="text-link meal-link">주변 맛집 지도 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M8 7h9v9"></path></svg></a>
       </div>
-      <p class="muted meal-note">학식 외에 가좌동 캠퍼스 인근 추천 밥집·혼밥·카페를 지도로 확인하세요.</p>
-      <p class="muted meal-note">학식 외에 가좌동 캠퍼스 인근 식당·카페를 네이버 지도에서 바로 확인하세요.</p>
-      <p class="muted meal-note">표시 메뉴는 화면 시연용 예시입니다. 실제 메뉴·알레르기 정보는 Meal Care에서 확인하세요.</p>
     </section>
 
     <!-- [메인] 공지 요약 (학교/학과 탭) -->
@@ -323,8 +338,7 @@
     <section class="card c-rank" data-tab="main">
       <div class="card-head">
         <div>
-          <h2><span class="dept-title-text">스마트소프트웨어학과</span> 교수님 랭킹</h2>
-          <p class="muted card-sub">학생 별점과 한줄평이 20초마다 반영돼요</p>
+          <h2>교수님 랭킹</h2>
         </div>
         <button type="button" class="primary" data-goto="prof">평가 남기기</button>
       </div>
@@ -345,9 +359,7 @@
     <section class="card c-prof-rank" data-tab="prof">
       <div class="card-head">
         <h2><span class="dept-title-text">스마트소프트웨어학과</span> 실시간 순위</h2>
-        <span class="mono-note">20초마다 갱신</span>
       </div>
-      <p class="muted card-sub">학생들의 별점과 의견이 실시간으로 반영된 순위입니다.</p>
       <ul id="etcProfessorRankingList"></ul>
     </section>
 
@@ -504,6 +516,7 @@
 
   <!-- 데이터와 기능 모듈을 먼저 로드한 뒤 공통 앱 초기화와 탭 동작을 연결합니다. -->
   <script src="js/data.js"></script>
+  <script src="js/academic.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/prof-fx.js"></script>
   <script src="js/feedback.js"></script>
