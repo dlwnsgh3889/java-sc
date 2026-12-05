@@ -28,7 +28,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!iconEl || !tempEl || !descEl) return;
 
     // 날씨 코드에 맞춰 아이콘·상태·우산 안내를 함께 갱신합니다.
+    // 발표 시연용: ?weather=rain / ?weather=snow 로 날씨 표시와 효과를 강제로 바꿀 수 있습니다.
+    const forcedWeather = new URLSearchParams(location.search).get('weather');
+    const forcedCode = forcedWeather === 'rain' ? 61 : forcedWeather === 'snow' ? 71 : null;
+
     const renderWeatherUI = (temp, code, isDay) => {
+      if (forcedCode !== null) code = forcedCode;
       let icon = isDay ? '☀️' : '🌙';
       let status = '맑음';
       let umbrella = '우산 불필요';
@@ -83,6 +88,8 @@ document.addEventListener('DOMContentLoaded', () => {
       iconEl.textContent = icon;
       tempEl.textContent = `진주 ${temp}°C · ${status}`;
       descEl.textContent = `${umbrella} · 상세보기 ↗`;
+      // 메인 상단 날씨 효과(weather-fx.js)에 현재 날씨 전달
+      document.dispatchEvent(new CustomEvent('campus:weather', { detail: { status } }));
     };
 
     // [1순위] Open-Meteo API 직접 호출
@@ -183,6 +190,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const currentTemp = Math.round(minTemp + (diff * ratio));
     const isNight = (hour >= 18 || hour <= 6);
+    if (forcedCode !== null) {
+      renderWeatherUI(currentTemp, forcedCode, !isNight);
+      return;
+    }
     const icon = isNight ? '🌙' : '☀️';
     const subText = (diff >= 10)
       ? '일교차 주의 · 미세먼지 좋음'
@@ -312,4 +323,4 @@ document.addEventListener('DOMContentLoaded', () => {
   // API 실행
   updateJinjuWeather();
   loadKoreaHotNews();
-});
+});

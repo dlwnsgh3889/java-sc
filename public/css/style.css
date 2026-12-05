@@ -2667,3 +2667,18 @@ main[data-view="calendar"] .c-acad-next { grid-column: span 4; }
 .acad-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .acad-pill-d { font-family: var(--mono); letter-spacing: 0; }
 @media (max-width: 900px) { .hero-side { width: 100%; } .acad-pill { align-self: flex-start; font-size: 1.3rem; } }
+
+/* ===== [메인] 날씨 효과 (js/weather-fx.js): 페이지 맨 위부터 인사말까지 ===== */
+.weather-fx {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    pointer-events: none;
+    z-index: 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+    mask-image: linear-gradient(to bottom, #000 80%, transparent);
+}
+.weather-fx[hidden] { display: none; }
+.topbar, .hero { position: relative; z-index: 1; }
