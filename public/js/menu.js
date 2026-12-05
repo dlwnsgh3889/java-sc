@@ -119,7 +119,8 @@ function initializeUserSetup() {
     currentProfile = profile;
     const subtitleEl = document.querySelector('.subtitle');
     if (subtitleEl) {
-      subtitleEl.textContent = `${profile.dept} ${gradeLabel(profile.grade)} · 수업, 공지, 과제와 학식을 한 화면에서 확인하세요.`;
+      // 학과·학년은 오른쪽 위 '소속 변경' 위에 이미 보이므로 여기서는 소개 문구만
+      subtitleEl.textContent = '수업, 공지, 과제와 학식을 한 화면에서 확인하세요.';
     }
 
     // 선택한 학과·학년·반 시간표 및 과제 반영

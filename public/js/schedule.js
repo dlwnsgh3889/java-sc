@@ -629,83 +629,22 @@ function initializeAssignmentControls() {
       openAssignmentSheet(opener.dataset.kind, opener.dataset.kind === 'class' ? Number(opener.dataset.id) : Number(opener.dataset.idx));
       return;
     }
-    const btn = e.target.closest('.assign-check, .assign-edit-btn, .assign-del-btn');
+    // 목록에서는 완료 체크만 (수정·삭제는 세부사항 창에서)
+    const btn = e.target.closest('.assign-check');
     if (!btn) return;
-    const isCheck = btn.classList.contains('assign-check');
-    const isEdit = btn.classList.contains('assign-edit-btn');
-
-    // ----- 반 공통 과제 -----
     if (btn.dataset.kind === 'class') {
       const id = Number(btn.dataset.id);
-      const target = sharedState.assignments.find((a) => a.id === id);
+      if (!sharedState.assignments.some((a) => a.id === id)) return;
+      if (sharedDone[id]) delete sharedDone[id];
+      else sharedDone[id] = true;
+      writeJSONStorage(SHARED_DONE_KEY, sharedDone);
+    } else {
+      const target = (assignmentsStore[currentClass] || [])[Number(btn.dataset.idx)];
       if (!target) return;
-      if (isCheck) {
-        if (sharedDone[id]) delete sharedDone[id];
-        else sharedDone[id] = true;
-        writeJSONStorage(SHARED_DONE_KEY, sharedDone);
-        renderClass(currentClass);
-        return;
-      }
-      try {
-        if (isEdit) {
-          const newTitle = prompt('수정할 반 공통 과제 제목을 입력하세요:', target.title);
-          if (newTitle === null || !newTitle.trim()) return;
-          const newDate = prompt('마감 날짜를 입력하세요 (YYYY-MM-DD 형식):', target.dueDate);
-          if (newDate === null || !/^\d{4}-\d{2}-\d{2}$/.test(newDate.trim())) {
-            if (newDate !== null) alert('날짜 형식이 올바르지 않습니다. (예: 2026-12-05)');
-            return;
-          }
-          await classApi('PUT', `/api/class/assignments/${id}`, { title: newTitle.trim(), dueDate: newDate.trim() });
-        } else {
-          if (!confirm(`반 전체에서 '${target.title}' 과제를 삭제할까요?`)) return;
-          await classApi('DELETE', `/api/class/assignments/${id}`);
-        }
-      } catch (err) {
-        alert(err.message);
-        if (err.status === 403) logoutAdmin();
-        return;
-      }
-      loadSharedClassData();
-      return;
-    }
-
-    // ----- 개인 과제 -----
-    const idx = Number(btn.dataset.idx);
-    const list = assignmentsStore[currentClass] || [];
-    const target = list[idx];
-    if (!target) return;
-
-    if (isCheck) {
       target.done = !target.done;
       saveAssignmentsStore(assignmentsStore);
-      renderClass(currentClass);
-      return;
     }
-
-    if (isEdit) {
-      const newTitle = prompt('수정할 과제 제목을 입력하세요:', target.title);
-      if (newTitle === null || !newTitle.trim()) return;
-      const newDate = prompt('마감 날짜를 입력하세요 (YYYY-MM-DD 형식):', target.dueDate);
-      if (newDate === null || !/^\d{4}-\d{2}-\d{2}$/.test(newDate.trim())) {
-        if (newDate !== null) alert('날짜 형식이 올바르지 않습니다. (예: 2026-12-05)');
-        return;
-      }
-      if (getDiffDays(newDate.trim()) < 0) {
-        alert('이미 지난 날짜로 수정하면 즉시 만료 삭제됩니다. 오늘 이후 날짜를 입력해 주세요.');
-        return;
-      }
-      list[idx] = { ...target, title: newTitle.trim(), dueDate: newDate.trim() };
-      list.sort((a, b) => getDiffDays(a.dueDate) - getDiffDays(b.dueDate));
-      saveAssignmentsStore(assignmentsStore);
-      renderClass(currentClass);
-      return;
-    }
-
-    if (confirm(`${target.title} 과제를 삭제할까요?`)) {
-      list.splice(idx, 1);
-      saveAssignmentsStore(assignmentsStore);
-      renderClass(currentClass);
-    }
+    renderClass(currentClass);
   });
 
   // 관리자 코드 입력
@@ -1296,51 +1235,24 @@ function renderClass(className) {
   renderAdminPanel();
   // 반이 바뀌었으면 그 반의 공통 과제·반 공지 새로 불러오기
   if (sharedState.classKey !== currentClassKey()) loadSharedClassData();
-  document.querySelectorAll('[data-class]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.class === className);
-  });
   document.dispatchEvent(new CustomEvent('campus:rendered'));
-}
-
-// 7. 상단 반 전환 버튼을 학과·학년에 맞게 다시 만들기 (예: 3학년 → SAP반/SW반)
-function renderClassButtons() {
-  const switchEl = document.querySelector('.class-switch');
-  if (!switchEl) return;
-  switchEl.querySelectorAll('[data-class]').forEach((btn) => btn.remove());
-  const setupBtn = switchEl.querySelector('#openSetupBtn');
-  const classList = window.CampusData?.getClassList?.(currentDept, currentGrade) || ['A', 'B'];
-  classList.forEach((cls) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'light';
-    btn.dataset.class = cls;
-    btn.textContent = `${cls}반`;
-    switchEl.insertBefore(btn, setupBtn);
-  });
 }
 
 // 8. 소속(학과·학년·반) 변경 시 시간표 갱신
 function setScheduleProfile(profile) {
   currentDept = profile.dept;
   currentGrade = profile.grade;
-  renderClassButtons();
   const classList = window.CampusData?.getClassList?.(currentDept, currentGrade) || ['A', 'B'];
   renderClass(classList.includes(profile.className) ? profile.className : classList[0]);
 }
 
 function initializeClassSchedule() {
-  // 반 버튼은 다시 만들어지므로 이벤트 위임으로 처리
-  document.addEventListener('click', (e) => {
-    const button = e.target.closest('.class-switch [data-class]');
-    if (button) renderClass(button.dataset.class);
-  });
   document.querySelectorAll('#bottomNav button').forEach((navBtn) => {
     navBtn.addEventListener('click', () => setTimeout(() => renderClass(currentClass), 0));
   });
   initializeAssignmentControls();
   initializeAssignmentSheet();
   initializeTimetableEditor();
-  renderClassButtons();
   renderClass('A');
   // 1분마다 '지금/다음 수업'과 현재 시각 표시를 갱신
   setInterval(() => renderTodayHorizontal(currentClass, getCurrentTimetable(currentClass)), 60000);
@@ -1349,4 +1261,5 @@ function initializeClassSchedule() {
 window.CampusFeatures.initializeClassSchedule = initializeClassSchedule;
 window.CampusFeatures.setScheduleProfile = setScheduleProfile;
 window.CampusFeatures.getGradeProfessors = getGradeProfessors;
+window.CampusFeatures.getUpcomingAssignments = () => getCombinedAssignments(); // 마감 알림(deadline-alert.js)에서 사용
 window.CampusFeatures.getScheduleProfile = () => ({ dept: currentDept, grade: currentGrade, className: currentClass });

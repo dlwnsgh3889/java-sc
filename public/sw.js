@@ -1,10 +1,10 @@
 // 앱(PWA)용 서비스 워커: 화면 파일을 저장해 두었다가 인터넷이 끊겨도 마지막 화면을 보여줍니다.
 // - 항상 서버의 최신 파일을 먼저 받아오고(네트워크 우선), 실패할 때만 저장본을 사용합니다.
 // - 교수님 랭킹 API(/api/)와 카카오맵·날씨·뉴스 같은 외부 요청은 저장하지 않습니다.
-const CACHE = 'campus-app-v3';
+const CACHE = 'campus-app-v4';
 const APP_FILES = [
   '/',
-  '/복사본.html',
+  '/index.html',
   '/맛집.html',
   '/css/style.css',
   '/js/data.js',
@@ -16,6 +16,8 @@ const APP_FILES = [
   '/js/ui.js',
   '/js/food-map.js',
   '/js/pwa.js',
+  '/js/prof-fx.js',
+  '/js/deadline-alert.js',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
@@ -34,6 +36,17 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
+  );
+});
+
+// 마감 알림을 누르면 열려 있는 앱 창으로 이동하거나 새로 열기
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      const win = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      return win ? win.focus() : self.clients.openWindow(event.notification.data?.url || '/');
+    })
   );
 });
 

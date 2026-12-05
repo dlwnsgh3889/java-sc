@@ -88,8 +88,6 @@
       <div class="profile">
         <span id="classStatus" class="status">현재 A반 정보를 보고 있어요.</span>
         <div class="class-switch">
-          <button type="button" class="light active" data-class="A">A반</button>
-          <button type="button" class="light" data-class="B">B반</button>
           <button type="button" class="light" id="openSetupBtn">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 17h16"></path><circle cx="9" cy="7" r="2.5" fill="#fff"></circle><circle cx="15" cy="17" r="2.5" fill="#fff"></circle></svg>
             소속 변경
@@ -219,6 +217,11 @@
     <!-- [과제] 가장 급한 과제 -->
     <section class="card card-dark c-urgent" data-tab="assignment">
       <div id="urgentAssignment"></div>
+      <!-- 마감 알림 켜기/끄기 (deadline-alert.js) -->
+      <div class="deadline-alert">
+        <p id="deadlineStatus" class="deadline-status"></p>
+        <button type="button" id="deadlineToggle" class="lime" hidden>마감 알림 켜기</button>
+      </div>
     </section>
 
     <!-- [과제] 과제 추가 -->
@@ -369,6 +372,10 @@
           <input type="hidden" id="ratingStarValue" value="5" />
         </div>
         <div class="form-group">
+          <label id="profTagLabel">해시태그 <span class="tag-count" id="profTagCount">0/3</span></label>
+          <div class="tag-picker" id="profTagPicker" role="group" aria-labelledby="profTagLabel"></div>
+        </div>
+        <div class="form-group">
           <label for="ratingCommentInput">한줄 의견 (60자)</label>
           <input type="text" id="ratingCommentInput" placeholder="예: 실습 설명이 이해하기 쉽고 피드백이 빨라요!" maxlength="60" required />
         </div>
@@ -383,6 +390,80 @@
     </section>
   </main>
 
+  <!-- 사이트 하단 정보 (제작자 · 메뉴 · 출처 · 안내) -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D4FF3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5-9-5z"></path><path d="M7 11.5V16c0 1.5 2.5 3 5 3s5-1.5 5-3v-4.5"></path></svg>
+        </span>
+        <div>
+          <p class="footer-tagline">캠퍼스는 연암공과대학교 학생들이
+            <svg class="footer-heart" aria-label="마음" role="img" width="16" height="16" viewBox="0 0 24 24"><path fill="#C6F02A" stroke="#111" stroke-width="1.4" d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2.1 0 3.6 1.1 5 2.9 1.4-1.8 2.9-2.9 5-2.9 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>
+            을 담아 만듭니다.</p>
+          <p class="footer-team">만든 사람 김도연 · 남우진 · 이준호 · 이재영</p>
+          <p class="footer-copy">© 2026 Team 캠퍼스</p>
+        </div>
+      </div>
+
+      <nav class="footer-cols" aria-label="사이트 정보">
+        <div class="footer-col">
+          <h2>출처가 궁금할 땐</h2>
+          <ul>
+            <li><a href="https://www.yc.ac.kr" target="_blank" rel="noopener">연암공과대학교</a></li>
+            <li><a href="https://map.kakao.com" target="_blank" rel="noopener">카카오맵</a></li>
+            <li><a href="https://github.com/dlwnsgh3889/java-sc" target="_blank" rel="noopener">GitHub</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>정책이 궁금할 땐</h2>
+          <ul>
+            <li><button type="button" data-policy="terms">이용 안내</button></li>
+            <li><button type="button" data-policy="privacy">개인정보 처리 안내</button></li>
+            <li><button type="button" data-policy="review">교수님 평가 운영원칙</button></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>도움이 필요할 땐</h2>
+          <ul>
+            <li><a href="https://github.com/dlwnsgh3889/java-sc/issues" target="_blank" rel="noopener">부적절한 평가 신고</a></li>
+            <li><a href="https://github.com/dlwnsgh3889/java-sc/issues" target="_blank" rel="noopener">오류 제보</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+    <!-- 모바일 전용: 앱 설치 (pwa.js) -->
+    <div class="footer-install">
+      <button type="button" class="lime footer-install-btn" data-install-guide>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"></rect><path d="M12 7v7M9 11l3 3 3-3"></path></svg>
+        앱으로 설치하기
+      </button>
+      <p>홈 화면에 추가하면 앱처럼 바로 열 수 있어요.</p>
+    </div>
+    <p class="footer-note">학교 공식 서비스가 아닌 학생 프로젝트예요. 공지 요약은 AI가 작성해 틀릴 수 있으니 원문을 꼭 확인해 주세요.</p>
+  </footer>
+
+  <!-- 하단 정책 안내 창 (ui.js) -->
+  <div id="policySheet" class="sheet-overlay" hidden>
+    <section class="sheet assign-sheet" role="dialog" aria-modal="true" aria-labelledby="policySheetTitle">
+      <div class="sheet-head">
+        <div class="sheet-meta"><span class="notice-tag">안내</span></div>
+        <button type="button" id="policySheetClose" class="sheet-close" aria-label="닫기">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+      <h2 id="policySheetTitle" class="sheet-title"></h2>
+      <div id="policySheetBody" class="sheet-body policy-body"></div>
+    </section>
+  </div>
+
+
+  <!-- 교수님 카드: 랭킹에서 교수님을 누르면 수집 게임 카드처럼 3D로 기울어지는 카드 (prof-fx.js) -->
+  <div id="profSheet" class="sheet-overlay prof-card-overlay" hidden>
+    <section class="prof-card-dialog" role="dialog" aria-modal="true" aria-label="교수님 카드 (바깥을 누르면 닫혀요)" tabindex="-1">
+      <div id="profSheetBody"></div>
+    </section>
+  </div>
 
   <!-- 과제 세부사항 창: 과제를 누르면 마감일·상태·설명·내 메모를 보여주고 완료·수정·삭제할 수 있습니다 (schedule.js) -->
   <div id="assignSheet" class="sheet-overlay" hidden>
@@ -424,11 +505,13 @@
   <!-- 데이터와 기능 모듈을 먼저 로드한 뒤 공통 앱 초기화와 탭 동작을 연결합니다. -->
   <script src="js/data.js"></script>
   <script src="js/schedule.js"></script>
+  <script src="js/prof-fx.js"></script>
   <script src="js/feedback.js"></script>
   <script src="js/app.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/notices.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/pwa.js"></script>
+  <script src="js/deadline-alert.js"></script>
 </body>
 </html>

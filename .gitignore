@@ -9,3 +9,8 @@ data/notice-summaries.json
 
 # 반 관리자 코드
 data/admin-codes.json
+
+# 랭킹·반 과제 데이터베이스 (각자 컴퓨터에서 서버가 자동으로 만듦, 바이너리라 Git이 망가뜨릴 수 있음)
+data/campus.db
+data/campus.db-*
+data/*.broken.db
